@@ -1004,6 +1004,80 @@
         .action-icon-btn:hover { transform: scale(1.08); }
         .action-icon-btn.edit { background: #dbeafe; color: #1d4ed8; }
         .action-icon-btn.del { background: #fee2e2; color: #dc2626; }
+        .action-icon-btn.wa { background: #dcfce7; color: #15803d; }
+
+        .btn-whatsapp {
+            background: #16a34a;
+            color: #ffffff;
+        }
+        .btn-whatsapp:hover {
+            background: #15803d;
+        }
+
+        .repeat-alert-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.1rem 0.45rem;
+            border-radius: 999px;
+            margin-right: 0.35rem;
+        }
+
+        /* شريط تنبيه الأكثر غياباً وتأخيراً */
+        .frequent-absent-strip {
+            background: linear-gradient(to left, #fff1f2, #ffffff);
+            border: 1.5px solid #fecdd3;
+            border-right: 5px solid #e11d48;
+            border-radius: 12px;
+            padding: 0.85rem 1.1rem;
+            margin-bottom: 1.1rem;
+            display: none;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .frequent-absent-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #9f1239;
+        }
+
+        .frequent-chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .freq-person-chip {
+            background: #ffffff;
+            border: 1px solid #fda4af;
+            border-radius: 10px;
+            padding: 0.4rem 0.7rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.82rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .freq-count-pill {
+            background: #ffe4e6;
+            color: #be123c;
+            padding: 0.12rem 0.5rem;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.75rem;
+        }
 
         .empty-placeholder {
             text-align: center;
@@ -1533,11 +1607,25 @@
                     <label for="inputNotes">ملاحظات إضافية</label>
                     <input type="text" id="inputNotes" placeholder="أدخل أي تفاصيل أو مبررات إضافية...">
                 </div>
+
+                <!-- حقل رقم الجوال للإرسال السريع عبر واتساب -->
+                <div class="field-box field-span-2">
+                    <label for="inputPhone"><i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / الموظف (لإرسال إشعار واتساب)</label>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <input type="text" id="inputPhone" dir="ltr" style="text-align: right;" placeholder="مثال: 05XXXXXXXX (يُجلب تلقائياً من الدليل)">
+                        <button type="button" class="btn btn-whatsapp" onclick="openWhatsAppFromForm()" title="فتح واتساب لإرسال إشعار بالحركة الحالية">
+                            <i class="fa-brands fa-whatsapp"></i> إرسال واتساب
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="form-footer-actions">
                 <button type="submit" class="btn btn-primary btn-lg" id="btnSaveRecord">
                     <i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة
+                </button>
+                <button type="button" class="btn btn-whatsapp btn-lg" onclick="submitAndSendWhatsApp(event)">
+                    <i class="fa-brands fa-whatsapp"></i> حفظ وإرسال واتساب فوراً
                 </button>
                 <button type="button" class="btn btn-outline" id="btnCancelEdit" onclick="resetEntryForm()" style="display: none;">
                     <i class="fa-solid fa-xmark"></i> إلغاء التعديل
@@ -1553,6 +1641,15 @@
             <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmClearAll()">
                 <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
             </button>
+        </div>
+
+        <!-- تنبيه الطلاب والموظفين الأكثر غياباً مع إرسال واتساب مباشر -->
+        <div id="frequentAbsentStrip" class="frequent-absent-strip no-print">
+            <div class="frequent-absent-header">
+                <span><i class="fa-solid fa-triangle-exclamation"></i> تنبيه الحالات الأكثر غياباً (أكثر من يوم غياب) — تواصل سريع عبر واتساب:</span>
+                <span style="font-size: 0.78rem; color: var(--text-gray);">اضغط على زر واتساب لمراسلة ولي الأمر أو الموظف فوراً</span>
+            </div>
+            <div id="frequentChipsRow" class="frequent-chips-row"></div>
         </div>
 
         <div class="filter-bar-grid no-print" style="margin-bottom: 1.1rem;">
@@ -1598,7 +1695,7 @@
                         <th>الإجمالي</th>
                         <th>حالة العذر</th>
                         <th>ملاحظات</th>
-                        <th class="no-print">إجراءات</th>
+                        <th class="no-print">واتساب / إجراءات</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody"></tbody>
@@ -1658,7 +1755,7 @@
                     <div>
                         <strong style="color: var(--teal); font-size: 0.95rem;">استيراد قائمة أسماء جاهزة من ملف Excel (.xlsx / .xls)</strong>
                         <p style="font-size: 0.8rem; color: var(--text-gray); margin-top: 2px;">
-                            يجب أن يحتوي الملف على عمود <strong>(الاسم)</strong> وعمود <strong>(الصفة / الصف)</strong> وعمود <strong>(التصنيف: موظف أو طالب)</strong>.
+                            يحتوي الملف على أعمدة: <strong>(الاسم)</strong>، <strong>(الصفة / الصف)</strong>، <strong>(التصنيف: موظف أو طالب)</strong>، و<strong>(رقم الجوال)</strong> لولي الأمر أو الموظف.
                         </p>
                     </div>
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -1688,10 +1785,10 @@
                         <input type="text" id="bulkDefaultRole" placeholder="مثال: معلم أو الصف الأول ثانوي">
                     </div>
                 </div>
-                <textarea id="bulkNamesInput" class="bulk-textarea" placeholder="الصق الأسماء هنا (كل اسم في سطر) — يمكنك كتابة الصفة بعد شرطة (-) أو لصق الأسماء فقط، مثال:
-أحمد محمد السالم - معلم
-خالد عبدالله القحطاني - إداري
-سعد ناصر الشهراني - الصف الثالث متوسط"></textarea>
+                <textarea id="bulkNamesInput" class="bulk-textarea" placeholder="الصق الأسماء هنا (كل اسم في سطر) — يمكنك كتابة الصفة ورقم الجوال بعد شرطة (-)، مثال:
+أحمد محمد السالم - معلم - 0501234567
+خالد عبدالله القحطاني - إداري - 0551234567
+سعد ناصر الشهراني - الصف الثالث متوسط - 0561234567"></textarea>
                 <div style="margin-top: 0.6rem; display: flex; justify-content: flex-end;">
                     <button type="button" class="btn btn-primary btn-sm" onclick="processBulkPasteNames()">
                         <i class="fa-solid fa-bolt"></i> إضافة القائمة دفعة واحدة
@@ -1701,7 +1798,7 @@
 
             <!-- التبويب 3: الإضافة الفردية -->
             <div id="paneSingle" class="dir-pane">
-                <div style="display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 0.65rem; align-items: end;">
+                <div style="display: grid; grid-template-columns: 1.8fr 1.2fr 1.2fr 1fr auto; gap: 0.65rem; align-items: end;">
                     <div class="field-box">
                         <label>الاسم الكامل <span class="req-star">*</span></label>
                         <input type="text" id="singleDirName" placeholder="الاسم الرباعي...">
@@ -1709,6 +1806,10 @@
                     <div class="field-box">
                         <label>الصفة / الوظيفة / الصف</label>
                         <input type="text" id="singleDirRole" placeholder="مثال: معلم / ثالث أ">
+                    </div>
+                    <div class="field-box">
+                        <label>رقم الجوال (واتساب)</label>
+                        <input type="text" id="singleDirPhone" dir="ltr" style="text-align: right;" placeholder="05XXXXXXXX">
                     </div>
                     <div class="field-box">
                         <label>التصنيف</label>
@@ -1751,7 +1852,8 @@
                                 <th style="width: 45px;">م</th>
                                 <th>الاسم</th>
                                 <th>الصفة / الصف</th>
-                                <th style="width: 90px;">التصنيف</th>
+                                <th>رقم الجوال</th>
+                                <th style="width: 85px;">التصنيف</th>
                                 <th style="width: 110px;">اختيار / حذف</th>
                             </tr>
                         </thead>
@@ -1762,6 +1864,41 @@
         </div>
         <div class="modal-bottom">
             <button type="button" class="btn btn-outline" onclick="closeDirectoryModal()">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة إعداد وإرسال رسالة واتساب -->
+<div id="whatsappModal" class="modal-backdrop no-print">
+    <div class="modal-dialog" style="max-width: 560px;">
+        <div class="modal-top" style="background: #15803d;">
+            <h3><i class="fa-brands fa-whatsapp"></i> إرسال إشعار عبر واتساب (WhatsApp)</h3>
+            <button type="button" class="modal-close" onclick="closeWhatsAppModal()">&times;</button>
+        </div>
+        <div style="padding: 1.3rem 1.4rem; display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="field-box">
+                    <label>المستلم</label>
+                    <input type="text" id="waRecipientTitle" readonly style="background: #f8fafc;">
+                </div>
+                <div class="field-box">
+                    <label>رقم الجوال (يُحفظ تلقائياً في الدليل) <span class="req-star">*</span></label>
+                    <input type="text" id="waPhoneNumber" dir="ltr" style="text-align: right;" placeholder="05XXXXXXXX">
+                </div>
+            </div>
+            <div class="field-box">
+                <label>نص الرسالة المقترح (يمكنك التعديل عليه قبل الإرسال)</label>
+                <textarea id="waMessageText" class="bulk-textarea" style="min-height: 175px; font-size: 0.92rem;"></textarea>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--text-gray); background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.55rem 0.75rem; border-radius: 8px;">
+                <i class="fa-solid fa-circle-info" style="color: #16a34a;"></i> عند الضغط على <strong>"فتح واتساب وإرسال الرسالة"</strong> سيتم تحويل الرقم تلقائياً للصيغة الدولية (966+) وفتح محادثة واتساب جاهزة بالرسالة.
+            </div>
+        </div>
+        <div class="modal-bottom">
+            <button type="button" class="btn btn-whatsapp" onclick="executeSendWhatsApp()">
+                <i class="fa-brands fa-whatsapp"></i> فتح واتساب وإرسال الرسالة
+            </button>
+            <button type="button" class="btn btn-outline" onclick="closeWhatsAppModal()">إلغاء</button>
         </div>
     </div>
 </div>
@@ -1860,6 +1997,9 @@
     let excelFileName = '';
     let isAutoDownloadSyncMode = false;
     let confirmResolver = null;
+    let activeWaTargetName = '';
+    let activeWaTargetRole = '';
+    let activeWaTargetCategory = 'موظف';
 
     document.addEventListener('DOMContentLoaded', () => {
         loadFromStorage();
@@ -2033,6 +2173,7 @@
         const hijriDate = toHijriNumeric(gregDate);
         const excuse = document.getElementById('inputExcuse').value;
         const notes = document.getElementById('inputNotes').value.trim();
+        const phone = document.getElementById('inputPhone').value.trim();
 
         const { hours, minutes, totalMins } = recalculateDuration();
 
@@ -2051,15 +2192,15 @@
             rawPermRet = document.getElementById('inputPermReturn').value;
             actualTimeText = `خروج: ${rawPermOut || '--:--'} | عودة: ${rawPermRet || settings.officialEnd}`;
         }
-
-        /* حفظ الاسم الجديد تلقائياً في الدليل وتحديد تصنيفه */
-        autoSavePersonToDirectory(name, role);
+        /* حفظ الاسم الجديد تلقائياً في الدليل وتحديد تصنيفه ورقم جواله */
+        autoSavePersonToDirectory(name, role, phone);
         const category = resolveRecordCategory({ name, role });
 
         const entry = {
             id: editId ? Number(editId) : Date.now(),
             name,
             role,
+            phone,
             category,
             type,
             gregDate,
@@ -2097,6 +2238,7 @@
         document.getElementById('inputName').value = '';
         document.getElementById('inputRole').value = '';
         document.getElementById('inputNotes').value = '';
+        document.getElementById('inputPhone').value = '';
         document.getElementById('btnClearName').style.display = 'none';
         document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
         document.getElementById('btnCancelEdit').style.display = 'none';
@@ -2112,6 +2254,7 @@
         document.getElementById('inputName').value = item.name;
         document.getElementById('btnClearName').style.display = 'flex';
         document.getElementById('inputRole').value = item.role === '-' ? '' : item.role;
+        document.getElementById('inputPhone').value = item.phone || getPersonPhoneFromDirectory(item.name);
         document.getElementById('inputType').value = item.type;
         document.getElementById('inputDate').value = item.gregDate;
         refreshHijriTag();
@@ -2180,15 +2323,29 @@
 
         if (filtered.length === 0) {
             emptyBox.style.display = 'block';
+            renderFrequentAbsencesBanner();
             return;
         }
         emptyBox.style.display = 'none';
 
+        /* حساب عدد مرات الغياب لكل شخص لإبراز الأكثر غياباً في الجدول */
+        const absenceCounts = {};
+        records.forEach(rec => {
+            if (rec.type === 'غياب') {
+                absenceCounts[rec.name] = (absenceCounts[rec.name] || 0) + 1;
+            }
+        });
+
         filtered.forEach((r, i) => {
+            const absTotal = absenceCounts[r.name] || 0;
+            const repeatTag = (r.type === 'غياب' && absTotal >= 2)
+                ? `<span class="repeat-alert-badge" title="إجمالي أيام غياب هذا الاسم: ${absTotal}"><i class="fa-solid fa-fire"></i> غياب متكرر (${absTotal})</span>`
+                : '';
+
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${i + 1}</td>
-                <td style="font-weight: 800; text-align: right;">${safeHtml(r.name)}</td>
+                <td style="font-weight: 800; text-align: right;">${safeHtml(r.name)}${repeatTag}</td>
                 <td>${safeHtml(r.role)}</td>
                 <td><span class="badge-type badge-${r.type}">${r.type}</span></td>
                 <td>${r.hijriDate}</td>
@@ -2201,6 +2358,7 @@
                 <td style="text-align: right;">${safeHtml(r.notes || '-')}</td>
                 <td class="no-print">
                     <div class="row-actions">
+                        <button type="button" class="action-icon-btn wa" onclick="openWhatsAppForRecord(${r.id})" title="إرسال رسالة واتساب"><i class="fa-brands fa-whatsapp"></i></button>
                         <button type="button" class="action-icon-btn edit" onclick="editRecordById(${r.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
                         <button type="button" class="action-icon-btn del" onclick="deleteRecordById(${r.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
                     </div>
@@ -2208,6 +2366,8 @@
             `;
             tbody.appendChild(tr);
         });
+
+        renderFrequentAbsencesBanner();
     }
 
     function resetFilters() {
@@ -2276,6 +2436,7 @@
     function clearSelectedName() {
         document.getElementById('inputName').value = '';
         document.getElementById('inputRole').value = '';
+        document.getElementById('inputPhone').value = '';
         document.getElementById('btnClearName').style.display = 'none';
         document.getElementById('inputName').focus();
         openSmartDropdown();
@@ -2329,6 +2490,7 @@
 
         document.getElementById('inputName').value = person.name;
         document.getElementById('inputRole').value = person.role && person.role !== '-' ? person.role : '';
+        document.getElementById('inputPhone').value = person.phone || '';
         document.getElementById('btnClearName').style.display = 'flex';
         closeSmartDropdown();
     }
@@ -2381,17 +2543,27 @@
         renderDirectoryList();
     }
 
-    function autoSavePersonToDirectory(name, role) {
+    function getPersonPhoneFromDirectory(name) {
+        if (!name) return '';
+        const found = directoryPeople.find(p => p.name.trim() === name.trim());
+        return found && found.phone ? found.phone : '';
+    }
+
+    function autoSavePersonToDirectory(name, role, phone = '') {
         if (!name) return;
-        const exists = directoryPeople.some(p => p.name.trim() === name.trim());
-        if (!exists) {
+        const existing = directoryPeople.find(p => p.name.trim() === name.trim());
+        if (!existing) {
             const isStudentRole = role && (role.includes('صف') || role.includes('الصف') || role.includes('فصل') || role.includes('طالب'));
             directoryPeople.unshift({
                 id: 'dir_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 name: name.trim(),
                 role: role && role !== '-' ? role.trim() : '',
+                phone: phone ? phone.trim() : '',
                 category: isStudentRole ? 'طالب' : 'موظف'
             });
+            persistDirectory();
+        } else if (phone && phone.trim() && existing.phone !== phone.trim()) {
+            existing.phone = phone.trim();
             persistDirectory();
         }
     }
@@ -2399,10 +2571,12 @@
     function addSingleDirectoryItem() {
         const nameEl = document.getElementById('singleDirName');
         const roleEl = document.getElementById('singleDirRole');
+        const phoneEl = document.getElementById('singleDirPhone');
         const catEl = document.getElementById('singleDirCat');
 
         const name = nameEl.value.trim();
         const role = roleEl.value.trim();
+        const phone = phoneEl.value.trim();
         const category = catEl.value;
 
         if (!name) {
@@ -2413,6 +2587,7 @@
         const existing = directoryPeople.find(p => p.name === name);
         if (existing) {
             existing.role = role || existing.role;
+            existing.phone = phone || existing.phone;
             existing.category = category;
             notify('تم تحديث بيانات الاسم في الدليل', 'success');
         } else {
@@ -2420,6 +2595,7 @@
                 id: 'dir_' + Date.now(),
                 name,
                 role,
+                phone,
                 category
             });
             notify('تمت إضافة الاسم إلى الدليل بنجاح', 'success');
@@ -2427,6 +2603,7 @@
 
         nameEl.value = '';
         roleEl.value = '';
+        phoneEl.value = '';
         persistDirectory();
     }
 
@@ -2447,27 +2624,38 @@
             const cleaned = line.replace(/^\d+[\-\.\)\s]+/, '').trim();
             let name = cleaned;
             let role = defaultRole;
+            let phone = '';
 
             if (cleaned.includes(' - ')) {
                 const parts = cleaned.split(' - ');
                 name = parts[0].trim();
-                role = parts.slice(1).join(' - ').trim() || defaultRole;
+                const secondPart = (parts[1] || '').trim();
+                const thirdPart = (parts[2] || '').trim();
+                if (/^[\d\+]{8,}$/.test(secondPart.replace(/\s+/g, ''))) {
+                    phone = secondPart;
+                } else {
+                    role = secondPart || defaultRole;
+                    phone = thirdPart;
+                }
             } else if (cleaned.includes('\t')) {
                 const parts = cleaned.split('\t');
                 name = parts[0].trim();
                 role = (parts[1] || '').trim() || defaultRole;
+                phone = (parts[2] || '').trim();
             }
 
             if (name) {
                 const existing = directoryPeople.find(p => p.name === name);
                 if (existing) {
                     if (role) existing.role = role;
+                    if (phone) existing.phone = phone;
                     existing.category = defaultCat;
                 } else {
                     directoryPeople.unshift({
                         id: 'dir_' + Date.now() + '_' + idx,
                         name,
                         role,
+                        phone,
                         category: defaultCat
                     });
                     addedCount++;
@@ -2484,14 +2672,14 @@
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
         const data = [
-            ['الاسم', 'الصفة / الصف', 'التصنيف'],
-            ['أحمد محمد عبدالله السالم', 'معلم رياضيات', 'موظف'],
-            ['خالد سعد ناصر القحطاني', 'إداري', 'موظف'],
-            ['عبدالرحمن فهد الشهري', 'الصف الثالث متوسط - أ', 'طالب'],
-            ['يوسف علي حسن العمري', 'الصف الأول ثانوي - ب', 'طالب']
+            ['الاسم', 'الصفة / الصف', 'التصنيف', 'رقم الجوال'],
+            ['أحمد محمد عبدالله السالم', 'معلم رياضيات', 'موظف', '0501234567'],
+            ['خالد سعد ناصر القحطاني', 'إداري', 'موظف', '0551234567'],
+            ['عبدالرحمن فهد الشهري', 'الصف الثالث متوسط - أ', 'طالب', '0561234567'],
+            ['يوسف علي حسن العمري', 'الصف الأول ثانوي - ب', 'طالب', '0541234567']
         ];
         const ws = XLSX.utils.aoa_to_sheet(data);
-        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }];
+        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }, { wch: 18 }];
         ws['!views'] = [{ rightToLeft: true }];
         XLSX.utils.book_append_sheet(wb, ws, 'دليل الأسماء');
         XLSX.writeFile(wb, 'نموذج_دليل_الموظفين_والطلاب.xlsx');
@@ -2526,6 +2714,10 @@
                         row['الصفة / الصف'] || row['الصفة'] || row['الوظيفة'] || row['الصف'] || row['الفصل'] || ''
                     ).trim();
 
+                    const phone = String(
+                        row['رقم الجوال'] || row['الجوال'] || row['جوال ولي الأمر'] || row['الهاتف'] || ''
+                    ).trim();
+
                     const rawCat = String(row['التصنيف'] || row['الفئة'] || '').trim();
                     let category = 'موظف';
                     if (rawCat.includes('طالب') || role.includes('صف') || role.includes('الصف') || role.includes('فصل')) {
@@ -2535,12 +2727,14 @@
                     const existing = directoryPeople.find(p => p.name === name);
                     if (existing) {
                         if (role) existing.role = role;
+                        if (phone) existing.phone = phone;
                         existing.category = category;
                     } else {
                         directoryPeople.unshift({
                             id: 'dir_' + Date.now() + '_' + idx,
                             name,
                             role,
+                            phone,
                             category
                         });
                         added++;
@@ -2565,10 +2759,10 @@
         }
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
-        const headers = ['الاسم', 'الصفة / الصف', 'التصنيف'];
-        const rows = directoryPeople.map(p => [p.name, p.role || '', p.category]);
+        const headers = ['الاسم', 'الصفة / الصف', 'التصنيف', 'رقم الجوال'];
+        const rows = directoryPeople.map(p => [p.name, p.role || '', p.category, p.phone || '']);
         const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }];
+        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }, { wch: 18 }];
         ws['!views'] = [{ rightToLeft: true }];
         XLSX.utils.book_append_sheet(wb, ws, 'دليل الأسماء');
         XLSX.writeFile(wb, 'دليل_الموظفين_والطلاب_المصدر.xlsx');
@@ -2582,12 +2776,15 @@
 
         const list = directoryPeople.filter(p => {
             const matchCat = cat === 'الكل' || p.category === cat;
-            const matchQ = !q || p.name.toLowerCase().includes(q) || (p.role && p.role.toLowerCase().includes(q));
+            const matchQ = !q ||
+                p.name.toLowerCase().includes(q) ||
+                (p.role && p.role.toLowerCase().includes(q)) ||
+                (p.phone && p.phone.includes(q));
             return matchCat && matchQ;
         });
 
         if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="padding: 1.5rem; color: var(--text-gray);">لا توجد أسماء مسجلة في الدليل حتى الآن.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="padding: 1.5rem; color: var(--text-gray);">لا توجد أسماء مسجلة في الدليل حتى الآن.</td></tr>`;
             return;
         }
 
@@ -2596,6 +2793,7 @@
                 <td>${idx + 1}</td>
                 <td style="text-align: right; font-weight: 800;">${safeHtml(p.name)}</td>
                 <td>${safeHtml(p.role || '-')}</td>
+                <td dir="ltr">${safeHtml(p.phone || '-')}</td>
                 <td><span class="cat-badge cat-${p.category}">${p.category}</span></td>
                 <td>
                     <div class="row-actions">
@@ -2611,573 +2809,218 @@
         `).join('');
     }
 
-    function selectPersonFromModal(id) {
-        selectPersonFromDropdown(id);
-        closeDirectoryModal();
-        notify('تم جلب الاسم والصفة إلى نموذج التسجيل', 'success');
-    }
-
-    function deleteDirectoryItem(id) {
-        directoryPeople = directoryPeople.filter(p => p.id !== id);
-        persistDirectory();
-    }
-
-    async function clearEntireDirectory() {
-        if (directoryPeople.length === 0) return;
-        const ok = await askConfirmation('هل تريد مسح جميع الأسماء من الدليل؟ (لن تتأثر السجلات المرصودة سابقاً)', 'مسح الدليل', 'نعم، امسح الدليل', 'إلغاء');
-        if (!ok) return;
-        directoryPeople = [];
-        persistDirectory();
-        notify('تم مسح دليل الأسماء', 'success');
-    }
-
     /* =========================================================
-       وظائف Excel (توليد المصنف، الربط المباشر، فك الارتباط، الاستعادة)
+       نظام إرسال رسائل واتساب (WhatsApp) لولي الأمر والمعلم والإداري
        ========================================================= */
-    function buildCategorySheets(wb, list, detailSheetName, summarySheetName, roleColTitle) {
-        const headers = [
-            'م', 'الاسم', roleColTitle, 'نوع الحركة',
-            'التاريخ الهجري', 'التاريخ الميلادي', 'الوقت الفعلي',
-            'الساعات', 'الدقائق', 'إجمالي الدقائق', 'حالة العذر', 'ملاحظات'
-        ];
+    function normalizeSaudiPhone(rawPhone) {
+        let digits = String(rawPhone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('00')) digits = digits.slice(2);
+        if (digits.startsWith('05') && digits.length === 10) {
+            return '966' + digits.slice(1);
+        }
+        if (digits.startsWith('5') && digits.length === 9) {
+            return '966' + digits;
+        }
+        return digits;
+    }
 
-        const rows = list.map((r, i) => [
-            i + 1,
-            r.name,
-            r.role,
-            r.type,
-            r.hijriDate,
-            r.gregDate,
-            r.actualTimeText,
-            Number(r.hours),
-            Number(r.minutes),
-            Number(r.totalMinutes),
-            r.excuse,
-            r.notes || ''
-        ]);
+    function buildWhatsAppMessage({ name, role, category, type, hijriDate, gregDate, actualTimeText, hours, minutes, excuse, totalAbsences }) {
+        const schoolTitle = settings.schoolName ? `إدارة ${settings.schoolName}` : 'إدارة المدرسة';
+        const isStudent = category === 'طالب';
 
-        const wsDetail = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-        wsDetail['!cols'] = [
-            { wch: 5 }, { wch: 28 }, { wch: 20 }, { wch: 13 },
-            { wch: 16 }, { wch: 14 }, { wch: 26 },
-            { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 15 }, { wch: 30 }
-        ];
-        wsDetail['!views'] = [{ rightToLeft: true }];
-        XLSX.utils.book_append_sheet(wb, wsDetail, detailSheetName);
+        if (isStudent) {
+            const repeatNote = (type === 'غياب' && totalAbsences > 1)
+                ? `\n*تنبيه:* بلغ إجمالي أيام غياب الطالب المرصودة (${totalAbsences}) أيام.`
+                : '';
 
-        /* ورقة الإحصائية المستقلة لكل فئة */
-        const summaryMap = {};
-        list.forEach(r => {
-            if (!summaryMap[r.name]) {
-                summaryMap[r.name] = {
-                    name: r.name,
-                    role: r.role,
-                    delayCount: 0,
-                    delayMins: 0,
-                    absenceWithExcuse: 0,
-                    absenceWithoutExcuse: 0,
-                    absenceMins: 0,
-                    permCount: 0,
-                    permMins: 0
-                };
+            if (type === 'غياب') {
+                return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب / *${name}* (${role !== '-' ? role : 'طالب'})\nتُشعركم *${schoolTitle}* بتسجيل حالة *(غياب)* لابنكم ليوم ${hijriDate} الموافق ${gregDate} (${excuse}).${repeatNote}\nنأمل التواصل مع إدارة المدرسة وتوضيح سبب الغياب حرصاً على مصلحته التعليمية.\nمع التحية والتقدير.`;
+            } else if (type === 'تأخير') {
+                return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب / *${name}* (${role !== '-' ? role : 'طالب'})\nتُشعركم *${schoolTitle}* بتسجيل *(تأخير صباحي)* لابنكم ليوم ${hijriDate} (${actualTimeText} - مدة التأخير: ${hours} ساعة و ${minutes} دقيقة).\nنأمل الحرص على الانضباط والحضور المبكر.\nمع التحية والتقدير.`;
+            } else {
+                return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب / *${name}* (${role !== '-' ? role : 'طالب'})\nتُشعركم *${schoolTitle}* بتسجيل *(استئذان)* لابنكم ليوم ${hijriDate} (${actualTimeText}).\nمع التحية والتقدير.`;
             }
-            const item = summaryMap[r.name];
-            if (r.type === 'تأخير') {
-                item.delayCount++;
-                item.delayMins += Number(r.totalMinutes) || 0;
-            } else if (r.type === 'غياب') {
-                if (r.excuse === 'بدون عذر') {
-                    item.absenceWithoutExcuse++;
-                } else {
-                    item.absenceWithExcuse++;
+        } else {
+            /* رسالة موجهة للمعلم أو الإداري */
+            const roleLabel = role && role !== '-' ? ` (${role})` : '';
+            if (type === 'غياب') {
+                return `السلام عليكم ورحمة الله وبركاته\nالأستاذ / *${name}*${roleLabel}\nتُحيطكم *${schoolTitle}* علماً بأنه تم رصد حالة *(غياب)* ليوم ${hijriDate} الموافق ${gregDate} (${excuse}).\nنأمل استكمال الإجراءات النظامية وتقديم المسوغات اللازمة عبر النظام.\nمع خالص التقدير.`;
+            } else if (type === 'تأخير') {
+                return `السلام عليكم ورحمة الله وبركاته\nالأستاذ / *${name}*${roleLabel}\nتُحيطكم *${schoolTitle}* علماً بأنه تم رصد *(تأخير صباحي)* ليوم ${hijriDate} (${actualTimeText} - بواقع ${hours} ساعة و ${minutes} دقيقة).\nشاكرين لكم تعاونكم وحرصكم الدائم.\nمع خالص التقدير.`;
+            } else {
+                return `السلام عليكم ورحمة الله وبركاته\nالأستاذ / *${name}*${roleLabel}\nتُحيطكم *${schoolTitle}* علماً بتوثيق حركة *(استئذان)* ليوم ${hijriDate} (${actualTimeText}).\nمع خالص التقدير.`;
+            }
+        }
+    }
+
+    function openWhatsAppModalWithData(payload) {
+        activeWaTargetName = payload.name || '';
+        activeWaTargetRole = payload.role || '';
+        activeWaTargetCategory = payload.category || resolveRecordCategory(payload);
+
+        const recipientPrefix = activeWaTargetCategory === 'طالب' ? 'ولي أمر الطالب: ' : 'الموظف / المعلم: ';
+        document.getElementById('waRecipientTitle').value = recipientPrefix + activeWaTargetName;
+        document.getElementById('waPhoneNumber').value = payload.phone || getPersonPhoneFromDirectory(activeWaTargetName) || '';
+
+        const totalAbsences = records.filter(r => r.name === activeWaTargetName && r.type === 'غياب').length;
+        document.getElementById('waMessageText').value = buildWhatsAppMessage({
+            ...payload,
+            category: activeWaTargetCategory,
+            totalAbsences
+        });
+
+        document.getElementById('whatsappModal').classList.add('open');
+    }
+
+    function closeWhatsAppModal() {
+        document.getElementById('whatsappModal').classList.remove('open');
+    }
+
+    function openWhatsAppForRecord(recordId) {
+        const rec = records.find(r => r.id === recordId);
+        if (!rec) return;
+        openWhatsAppModalWithData(rec);
+    }
+
+    function openWhatsAppForFrequentPerson(personName) {
+        const personRecords = records.filter(r => r.name === personName);
+        const latestAbsence = personRecords.find(r => r.type === 'غياب') || personRecords[0];
+        if (!latestAbsence) return;
+        openWhatsAppModalWithData(latestAbsence);
+    }
+
+    function openWhatsAppFromForm() {
+        const name = document.getElementById('inputName').value.trim();
+        if (!name) {
+            notify('يرجى إدخال أو اختيار اسم الطالب أو الموظف أولاً', 'error');
+            return;
+        }
+        const role = document.getElementById('inputRole').value.trim() || '-';
+        const type = document.getElementById('inputType').value;
+        const gregDate = document.getElementById('inputDate').value;
+        const hijriDate = toHijriNumeric(gregDate);
+        const excuse = document.getElementById('inputExcuse').value;
+        const phone = document.getElementById('inputPhone').value.trim();
+        const { hours, minutes } = recalculateDuration();
+
+        let actualTimeText = '-';
+        if (type === 'تأخير') {
+            actualTimeText = `حضور: ${document.getElementById('inputArrivalTime').value || '--:--'}`;
+        } else if (type === 'غياب') {
+            actualTimeText = `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`;
+        } else if (type === 'استئذان') {
+            actualTimeText = `خروج: ${document.getElementById('inputPermOut').value || '--:--'} | عودة: ${document.getElementById('inputPermReturn').value || settings.officialEnd}`;
+        }
+
+        openWhatsAppModalWithData({
+            name,
+            role,
+            phone,
+            type,
+            gregDate,
+            hijriDate,
+            actualTimeText,
+            hours,
+            minutes,
+            excuse
+        });
+    }
+
+    async function submitAndSendWhatsApp(e) {
+        e.preventDefault();
+        const name = document.getElementById('inputName').value.trim();
+        if (!name) {
+            notify('يرجى إدخال الاسم قبل الحفظ والإرسال', 'error');
+            return;
+        }
+        const formSnapshot = {
+            name,
+            role: document.getElementById('inputRole').value.trim() || '-',
+            phone: document.getElementById('inputPhone').value.trim(),
+            type: document.getElementById('inputType').value,
+            gregDate: document.getElementById('inputDate').value,
+            hijriDate: toHijriNumeric(document.getElementById('inputDate').value),
+            excuse: document.getElementById('inputExcuse').value,
+            ...recalculateDuration(),
+            actualTimeText: document.getElementById('inputType').value === 'تأخير'
+                ? `حضور: ${document.getElementById('inputArrivalTime').value || '--:--'}`
+                : document.getElementById('inputType').value === 'غياب'
+                    ? `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`
+                    : `خروج: ${document.getElementById('inputPermOut').value || '--:--'} | عودة: ${document.getElementById('inputPermReturn').value || settings.officialEnd}`
+        };
+
+        await submitAttendanceRecord(e);
+        openWhatsAppModalWithData(formSnapshot);
+    }
+
+    function executeSendWhatsApp() {
+        const rawPhone = document.getElementById('waPhoneNumber').value.trim();
+        const message = document.getElementById('waMessageText').value.trim();
+        const intlPhone = normalizeSaudiPhone(rawPhone);
+
+        if (!intlPhone || intlPhone.length < 10) {
+            notify('يرجى إدخال رقم جوال صحيح (مثال: 05XXXXXXXX)', 'error');
+            return;
+        }
+
+        /* حفظ رقم الجوال في الدليل والسجلات المرتبطة تلقائياً للاستخدام المستقبلي */
+        if (activeWaTargetName) {
+            autoSavePersonToDirectory(activeWaTargetName, activeWaTargetRole, rawPhone);
+            records.forEach(r => {
+                if (r.name === activeWaTargetName) r.phone = rawPhone;
+            });
+            persistRecords();
+        }
+
+        const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(message)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        closeWhatsAppModal();
+        notify('تم فتح واتساب وتجهيز الرسالة للإرسال', 'success');
+    }
+
+    /* إبراز قائمة الأكثر غياباً في شريط علوي سريع الإرسال */
+    function renderFrequentAbsencesBanner() {
+        const strip = document.getElementById('frequentAbsentStrip');
+        const row = document.getElementById('frequentChipsRow');
+        if (!strip || !row) return;
+
+        const statsMap = {};
+        records.forEach(r => {
+            if (r.type === 'غياب') {
+                if (!statsMap[r.name]) {
+                    statsMap[r.name] = {
+                        name: r.name,
+                        role: r.role,
+                        category: resolveRecordCategory(r),
+                        count: 0
+                    };
                 }
-                item.absenceMins += Number(r.totalMinutes) || 0;
-            } else if (r.type === 'استئذان') {
-                item.permCount++;
-                item.permMins += Number(r.totalMinutes) || 0;
+                statsMap[r.name].count++;
             }
         });
 
-        const sumHeaders = [
-            'م', 'الاسم', roleColTitle,
-            'مرات التأخير', 'ساعات التأخير', 'دقائق التأخير',
-            'غياب بعذر', 'غياب بدون عذر', 'إجمالي ساعات الغياب',
-            'مرات الاستئذان', 'ساعات الاستئذان', 'دقائق الاستئذان'
-        ];
+        const frequentList = Object.values(statsMap)
+            .filter(item => item.count >= 2)
+            .sort((a, b) => b.count - a.count);
 
-        const summaryValues = Object.values(summaryMap);
-        const sumRows = summaryValues.map((s, idx) => [
-            idx + 1,
-            s.name,
-            s.role,
-            s.delayCount,
-            Math.floor(s.delayMins / 60),
-            s.delayMins % 60,
-            s.absenceWithExcuse,
-            s.absenceWithoutExcuse,
-            Math.floor(s.absenceMins / 60),
-            s.permCount,
-            Math.floor(s.permMins / 60),
-            s.permMins % 60
-        ]);
-
-        /* صف الإجمالي العام في أسفل الإحصائية */
-        if (summaryValues.length > 0) {
-            const totDelayCnt = summaryValues.reduce((a, b) => a + b.delayCount, 0);
-            const totDelayMins = summaryValues.reduce((a, b) => a + b.delayMins, 0);
-            const totAbsExc = summaryValues.reduce((a, b) => a + b.absenceWithExcuse, 0);
-            const totAbsUnexc = summaryValues.reduce((a, b) => a + b.absenceWithoutExcuse, 0);
-            const totAbsMins = summaryValues.reduce((a, b) => a + b.absenceMins, 0);
-            const totPermCnt = summaryValues.reduce((a, b) => a + b.permCount, 0);
-            const totPermMins = summaryValues.reduce((a, b) => a + b.permMins, 0);
-
-            sumRows.push([
-                '', 'الإجمالي العام', '',
-                totDelayCnt, Math.floor(totDelayMins / 60), totDelayMins % 60,
-                totAbsExc, totAbsUnexc, Math.floor(totAbsMins / 60),
-                totPermCnt, Math.floor(totPermMins / 60), totPermMins % 60
-            ]);
-        }
-
-        const wsSum = XLSX.utils.aoa_to_sheet([sumHeaders, ...sumRows]);
-        wsSum['!cols'] = [
-            { wch: 5 }, { wch: 28 }, { wch: 20 },
-            { wch: 13 }, { wch: 14 }, { wch: 14 },
-            { wch: 12 }, { wch: 15 }, { wch: 18 },
-            { wch: 14 }, { wch: 15 }, { wch: 15 }
-        ];
-        wsSum['!views'] = [{ rightToLeft: true }];
-        XLSX.utils.book_append_sheet(wb, wsSum, summarySheetName);
-    }
-
-    function createWorkbook() {
-        const wb = XLSX.utils.book_new();
-        wb.Workbook = { Views: [{ RTL: true }] };
-
-        const staffRecords = records.filter(r => resolveRecordCategory(r) === 'موظف');
-        const studentRecords = records.filter(r => resolveRecordCategory(r) === 'طالب');
-
-        buildCategorySheets(wb, staffRecords, 'سجل الموظفين', 'إحصائية الموظفين', 'الصفة / الوظيفة');
-        buildCategorySheets(wb, studentRecords, 'سجل الطلاب', 'إحصائية الطلاب', 'الصف / الفصل');
-
-        return wb;
-    }
-
-    /* ربط ملف Excel موجود مسبقاً على الجهاز (يقرأ بياناته ويربطه للتحديث الفوري) */
-    async function linkExistingExcelFile() {
-        const isInIframe = window.self !== window.top;
-        if (!('showOpenFilePicker' in window) || isInIframe) {
-            await enableFallbackExcelSync('ربط ملف Excel موجود');
-            return;
-        }
-        try {
-            const [handle] = await window.showOpenFilePicker({
-                multiple: false,
-                types: [{
-                    description: 'ملف إكسل (Excel)',
-                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-                }]
-            });
-
-            /* طلب صلاحية القراءة والكتابة على الملف المختار */
-            const perm = await handle.requestPermission({ mode: 'readwrite' });
-            if (perm !== 'granted') {
-                notify('يرجى السماح بصلاحية التعديل على الملف لإتمام الربط المباشر.', 'error');
-                return;
-            }
-
-            excelFileHandle = handle;
-            excelFileName = handle.name;
-            isAutoDownloadSyncMode = false;
-
-            /* قراءة البيانات الموجودة في الملف إن وجدت ودمجها/استعادتها */
-            const file = await handle.getFile();
-            if (file.size > 0) {
-                const buffer = await file.arrayBuffer();
-                const imported = parseRecordsFromExcelBuffer(buffer);
-                if (imported.length > 0) {
-                    const action = await askConfirmation(
-                        `يحتوي الملف <strong>(${excelFileName})</strong> على <strong>(${imported.length})</strong> سجل.<br>هل تريد <strong>دمجها</strong> مع السجلات الحالية أم <strong>اعتماد</strong> سجلات الملف فقط؟`,
-                        'بيانات في ملف Excel المختار',
-                        'اعتماد سجلات الملف',
-                        'دمج مع السجلات الحالية'
-                    );
-                    records = action ? imported : [...imported, ...records];
-                    persistRecords();
-                    renderRecordsTable();
-                    refreshKPIs();
-                    refreshDatalist();
-                }
-            }
-
-            await pushToLinkedExcel();
-            updateExcelUIBadge(true);
-            notify(`تم ربط الملف الموجود بنجاح: ${excelFileName}`, 'success');
-        } catch (err) {
-            if (err.name === 'SecurityError') {
-                await enableFallbackExcelSync('ربط ملف Excel');
-            } else if (err.name !== 'AbortError') {
-                console.error('Link existing error:', err);
-                notify('تعذر ربط الملف المختار. تأكد أنه بصيغة .xlsx وغير مفتوح في برنامج آخر.', 'error');
-            }
-        }
-    }
-
-    /* إنشاء ملف Excel جديد وربطه مباشرة بالتحديث الفوري */
-    async function linkNewExcelFile() {
-        const isInIframe = window.self !== window.top;
-        if (!('showSaveFilePicker' in window) || isInIframe) {
-            await enableFallbackExcelSync('إنشاء وربط ملف Excel جديد');
-            return;
-        }
-        try {
-            const handle = await window.showSaveFilePicker({
-                suggestedName: 'سجل_الغياب_والتأخير_المباشر.xlsx',
-                types: [{
-                    description: 'ملف إكسل (Excel)',
-                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-                }]
-            });
-            excelFileHandle = handle;
-            excelFileName = handle.name;
-            isAutoDownloadSyncMode = false;
-            await pushToLinkedExcel();
-            updateExcelUIBadge(true);
-            notify(`تم إنشاء وربط الملف بنجاح: ${excelFileName}`, 'success');
-        } catch (err) {
-            if (err.name === 'SecurityError') {
-                await enableFallbackExcelSync('إنشاء وربط ملف Excel');
-            } else if (err.name !== 'AbortError') {
-                console.error('Link new error:', err);
-                notify('تعذر إنشاء وربط ملف Excel', 'error');
-            }
-        }
-    }
-
-    /* وضع المزامنة البديل عند التشغيل داخل إطار معاينة أو متصفح لا يدعم File System API */
-    async function enableFallbackExcelSync(titleText) {
-        const ok = await askConfirmation(
-            `بيئة التشغيل الحالية (إطار المعاينة المدمج أو المتصفح) تمنع الكتابة الصامتة المباشرة على قرص الجهاز لأسباب أمنية.<br><br>هل ترغب في تفعيل <strong>وضع المزامنة التلقائية الذكية</strong> بحيث يتم تنزيل نسخة Excel محدثة تلقائياً بعد كل عملية تسجيل أو تعديل؟<br><small style="color:#0f766e;">(ملاحظة: عند فتح الملف مباشرة في متصفح Chrome أو عبر رابط GitHub يعمل الربط الصامت المباشر بدون إعادة تنزيل).</small>`,
-            titleText,
-            'تفعيل المزامنة التلقائية',
-            'إلغاء'
-        );
-        if (!ok) return;
-        excelFileHandle = null;
-        excelFileName = 'سجل_الغياب_والتأخير_المتزامن.xlsx';
-        isAutoDownloadSyncMode = true;
-        updateExcelUIBadge(true);
-        exportStandaloneExcel();
-        notify('تم تفعيل المزامنة التلقائية مع ملف Excel بنجاح', 'success');
-    }
-
-    async function pushToLinkedExcel() {
-        if (!excelFileHandle && !isAutoDownloadSyncMode) return;
-
-        if (isAutoDownloadSyncMode) {
-            exportStandaloneExcel();
-            const timeNow = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            document.getElementById('excelSyncDesc').textContent =
-                `وضع المزامنة التلقائية نشط (${excelFileName}) — آخر تحديث تلقائي: ${timeNow}`;
+        if (frequentList.length === 0) {
+            strip.style.display = 'none';
             return;
         }
 
-        try {
-            const wb = createWorkbook();
-            const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-            const writable = await excelFileHandle.createWritable();
-            await writable.write(buffer);
-            await writable.close();
-            const timeNow = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            document.getElementById('excelSyncDesc').textContent =
-                `مرتبط مباشرة بالملف (${excelFileName}) — آخر انعكاس فوري للبيانات: ${timeNow}`;
-        } catch (err) {
-            console.error('Push Excel error:', err);
-            notify('تنبيه: تعذر الكتابة في ملف Excel (تأكد أن الملف غير مفتوح في برنامج إكسل حالياً).', 'error');
-        }
+        strip.style.display = 'flex';
+        row.innerHTML = frequentList.map(item => {
+            const label = item.category === 'طالب' ? 'ولي أمر الطالب' : 'الموظف';
+            return `
+                <div class="freq-person-chip">
+                    <span style="font-weight: 800; color: var(--text-dark);">${safeHtml(item.name)}</span>
+                    <span class="freq-count-pill">${item.count} أيام غياب</span>
+                    <button type="button" class="btn btn-whatsapp btn-sm" style="height: 28px; padding: 0 0.6rem; font-size: 0.76rem;"
+                            onclick="openWhatsAppForFrequentPerson('${safeHtml(item.name).replace(/'/g, "\\'")}')">
+                        <i class="fa-brands fa-whatsapp"></i> مراسلة ${label}
+                    </button>
+                </div>
+            `;
+        }).join('');
     }
-
-    function unlinkExcelFile() {
-        excelFileHandle = null;
-        excelFileName = '';
-        isAutoDownloadSyncMode = false;
-        updateExcelUIBadge(false);
-        notify('تم فك الارتباط بملف Excel. بياناتك محفوظة بأمان داخل المتصفح.', 'success');
-    }
-
-    function updateExcelUIBadge(connected) {
-        const pill = document.getElementById('excelSyncPill');
-        const label = document.getElementById('excelSyncLabel');
-        const btnExisting = document.getElementById('btnLinkExistingExcel');
-        const btnNew = document.getElementById('btnLinkNewExcel');
-        const btnUnlink = document.getElementById('btnUnlinkExcel');
-        const desc = document.getElementById('excelSyncDesc');
-
-        if (connected) {
-            pill.className = 'sync-pill on';
-            label.textContent = isAutoDownloadSyncMode ? `مزامنة تلقائية: ${excelFileName}` : `مرتبط: ${excelFileName}`;
-            btnExisting.innerHTML = '<i class="fa-solid fa-folder-open"></i> ربط ملف آخر';
-            btnNew.style.display = 'none';
-            btnUnlink.style.display = 'inline-flex';
-        } else {
-            pill.className = 'sync-pill off';
-            label.textContent = 'غير مرتبط بملف';
-            btnExisting.innerHTML = '<i class="fa-solid fa-folder-open"></i> ربط ملف Excel موجود';
-            btnNew.style.display = 'inline-flex';
-            btnUnlink.style.display = 'none';
-            desc.textContent = 'اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.';
-        }
-    }
-
-    function exportStandaloneExcel() {
-        const wb = createWorkbook();
-        const tag = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `سجل_الغياب_والتأخير_${tag}.xlsx`);
-        notify('تم تصدير ملف Excel بنجاح', 'success');
-    }
-
-    /* دالة مساعدة لاستخراج السجلات من مصفوفة بيانات Excel */
-    function parseRecordsFromExcelBuffer(arrayBuffer) {
-        const data = new Uint8Array(arrayBuffer);
-        const wb = XLSX.read(data, { type: 'array' });
-
-        const targetSheets = wb.SheetNames.filter(name =>
-            name.includes('سجل') || wb.SheetNames.indexOf(name) === 0
-        );
-
-        let imported = [];
-        let counter = 0;
-
-        targetSheets.forEach(sheetName => {
-            const ws = wb.Sheets[sheetName];
-            const rows = XLSX.utils.sheet_to_json(ws);
-            if (!rows || rows.length === 0) return;
-
-            const defaultCat = sheetName.includes('الطلاب') ? 'طالب' : 'موظف';
-
-            rows.forEach(row => {
-                if (!row['الاسم'] || !row['نوع الحركة']) return;
-                counter++;
-                const type = row['نوع الحركة'] || 'تأخير';
-                const gregDate = row['التاريخ الميلادي'] || new Date().toISOString().slice(0, 10);
-                const hours = Number(row['الساعات']) || 0;
-                const minutes = Number(row['الدقائق']) || 0;
-                const totalMinutes = Number(row['إجمالي الدقائق']) || (hours * 60 + minutes);
-                const actualTimeText = row['الوقت الفعلي'] || '-';
-                const roleVal = String(row['الصفة / الوظيفة'] || row['الصف / الفصل'] || row['الصفة / الصف'] || '-').trim();
-
-                let rawArrival = '';
-                let rawPermOut = '';
-                let rawPermRet = '';
-
-                if (type === 'تأخير' && actualTimeText.includes('حضور:')) {
-                    rawArrival = actualTimeText.replace('حضور:', '').trim();
-                } else if (type === 'استئذان' && actualTimeText.includes('خروج:')) {
-                    const parts = actualTimeText.split('|');
-                    rawPermOut = (parts[0] || '').replace('خروج:', '').trim();
-                    rawPermRet = (parts[1] || '').replace('عودة:', '').trim();
-                }
-
-                imported.push({
-                    id: Date.now() + counter,
-                    name: String(row['الاسم']).trim(),
-                    role: roleVal,
-                    category: defaultCat,
-                    type,
-                    gregDate,
-                    hijriDate: row['التاريخ الهجري'] || toHijriNumeric(gregDate),
-                    actualTimeText,
-                    rawArrival,
-                    rawPermOut,
-                    rawPermRet,
-                    hours,
-                    minutes,
-                    totalMinutes,
-                    excuse: row['حالة العذر'] || 'بدون عذر',
-                    notes: String(row['ملاحظات'] || '').trim()
-                });
-            });
-        });
-
-        return imported;
-    }
-
-    function restoreFromExcelFile(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            try {
-                const imported = parseRecordsFromExcelBuffer(e.target.result);
-
-                if (imported.length === 0) {
-                    notify('الملف المختار فارغ ولا يحتوي على سجلات صالحة', 'error');
-                    return;
-                }
-
-                const replaceAll = await askConfirmation(
-                    `تم العثور على <strong>(${imported.length})</strong> سجل (للموظفين والطلاب) في ملف Excel.<br>هل ترغب في <strong>استبدال</strong> السجلات الحالية أم <strong>دمجها</strong> مع السجلات الموجودة؟`,
-                    'استعادة البيانات من Excel',
-                    'استبدال السجلات الحالية',
-                    'دمج مع الحالية'
-                );
-
-                records = replaceAll ? imported : [...imported, ...records];
-                persistRecords();
-                renderRecordsTable();
-                refreshKPIs();
-                refreshDatalist();
-                notify(`تمت استعادة ${imported.length} سجل بنجاح`, 'success');
-                await pushToLinkedExcel();
-            } catch (err) {
-                notify('حدث خطأ أثناء قراءة ملف Excel', 'error');
-            } finally {
-                event.target.value = '';
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    }
-
-    /* =========================================================
-       الشعار والإعدادات والتخزين المحلي
-       ========================================================= */
-    function handleLogoFile(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            settings.logoDataUrl = e.target.result;
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            syncSettingsToUI();
-            notify('تم تحديث الشعار في الترويسة بنجاح', 'success');
-        };
-        reader.readAsDataURL(file);
-        event.target.value = '';
-    }
-
-    function clearSchoolLogo() {
-        settings.logoDataUrl = '';
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        syncSettingsToUI();
-        notify('تمت إزالة الشعار', 'success');
-    }
-
-    function openSettingsModal() {
-        document.getElementById('cfgStart').value = settings.officialStart;
-        document.getElementById('cfgEnd').value = settings.officialEnd;
-        document.getElementById('cfgEduDept').value = settings.eduDept;
-        document.getElementById('cfgSchoolName').value = settings.schoolName;
-        document.getElementById('cfgRecorder').value = settings.recorderName;
-        document.getElementById('cfgPrincipal').value = settings.principalName;
-        document.getElementById('btnRemoveLogo').style.display = settings.logoDataUrl ? 'inline-flex' : 'none';
-        document.getElementById('settingsModal').classList.add('open');
-    }
-
-    function closeSettingsModal() {
-        document.getElementById('settingsModal').classList.remove('open');
-    }
-
-    function saveSettingsModal() {
-        settings.officialStart = document.getElementById('cfgStart').value || '07:00';
-        settings.officialEnd = document.getElementById('cfgEnd').value || '13:30';
-        settings.eduDept = document.getElementById('cfgEduDept').value.trim() || 'الإدارة العامة للتعليم';
-        settings.schoolName = document.getElementById('cfgSchoolName').value.trim();
-        settings.recorderName = document.getElementById('cfgRecorder').value.trim();
-        settings.principalName = document.getElementById('cfgPrincipal').value.trim();
-
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        syncSettingsToUI();
-        recalculateDuration();
-        closeSettingsModal();
-        notify('تم حفظ الإعدادات وتحديث الترويسة وأوقات الدوام', 'success');
-    }
-
-    function syncSettingsToUI() {
-        document.getElementById('hdrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
-        document.getElementById('hdrSchoolName').textContent = settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)';
-        document.getElementById('hdrStartTime').textContent = settings.officialStart;
-        document.getElementById('hdrEndTime').textContent = settings.officialEnd;
-        document.getElementById('badgeStart').textContent = settings.officialStart;
-        document.getElementById('badgeEnd').textContent = settings.officialEnd;
-        document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart);
-        document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd);
-
-        document.getElementById('printRecorder').textContent = settings.recorderName || '........................................';
-        document.getElementById('printPrincipal').textContent = settings.principalName || '........................................';
-
-        const logoZone = document.getElementById('logoDropZone');
-        const logoImg = document.getElementById('headerLogoImage');
-        const logoPh = document.getElementById('logoPlaceholder');
-        const btnRem = document.getElementById('btnRemoveLogo');
-
-        if (settings.logoDataUrl) {
-            logoImg.src = settings.logoDataUrl;
-            logoImg.style.display = 'block';
-            logoPh.style.display = 'none';
-            logoZone.classList.add('has-logo');
-            if (btnRem) btnRem.style.display = 'inline-flex';
-        } else {
-            logoImg.style.display = 'none';
-            logoPh.style.display = 'flex';
-            logoZone.classList.remove('has-logo');
-            if (btnRem) btnRem.style.display = 'none';
-        }
-    }
-
-    function loadFromStorage() {
-        try {
-            const s = localStorage.getItem(SETTINGS_KEY);
-            if (s) settings = { ...settings, ...JSON.parse(s) };
-            const r = localStorage.getItem(RECORDS_KEY);
-            if (r) records = JSON.parse(r);
-            const d = localStorage.getItem(DIRECTORY_KEY);
-            if (d) {
-                directoryPeople = JSON.parse(d);
-            } else if (records.length > 0) {
-                /* استخراج الأسماء من السجلات السابقة تلقائياً في أول تشغيل */
-                const seen = new Set();
-                records.forEach((rec, i) => {
-                    if (rec.name && !seen.has(rec.name)) {
-                        seen.add(rec.name);
-                        directoryPeople.push({
-                            id: 'dir_init_' + i,
-                            name: rec.name,
-                            role: rec.role !== '-' ? rec.role : '',
-                            category: (rec.role && (rec.role.includes('صف') || rec.role.includes('الصف'))) ? 'طالب' : 'موظف'
-                        });
-                    }
-                });
-                localStorage.setItem(DIRECTORY_KEY, JSON.stringify(directoryPeople));
-            }
-        } catch (err) {}
-    }
-
-    function persistRecords() {
-        localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
-    }
-
-    function printOfficialReport() {
-        window.print();
-    }
-
-    function notify(msg, type = 'info') {
-        const stack = document.getElementById('toastStack');
-        const el = document.createElement('div');
-        el.className = `toast-item ${type}`;
-        el.textContent = msg;
-        stack.appendChild(el);
-        setTimeout(() => el.remove(), 3500);
-    }
-
-    function safeHtml(str) {
-        if (str === null || str === undefined) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    }
-</script>
-</body>
-</html>
