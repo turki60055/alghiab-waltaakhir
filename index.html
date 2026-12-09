@@ -3141,7 +3141,7 @@
 
     let autoShortenSeq = 0;
 
-    function generateManagerShareLink() {
+    function buildPayloadEncodedToken(includeLogo = true) {
         const scope = document.getElementById('shareScopeSelect').value;
         const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
 
@@ -3171,62 +3171,64 @@
                 settings.officialStart || '07:00',
                 settings.officialEnd || '13:30',
                 Number(settings.dailyWorkHours) || 7,
-                settings.logoDataUrl || ''
+                includeLogo ? (settings.logoDataUrl || '') : ''
             ],
             r: compactRecords
         };
 
         const jsonStr = JSON.stringify(payload);
-        const encoded = encodeUtf8ToUrlSafeBase64(jsonStr);
-        const baseUrl = window.location.href.split('#')[0].split('?')[0];
-        const shareUrl = `${baseUrl}#r=${encoded}`;
+        if (typeof LZString !== 'undefined') {
+            return {
+                token: LZString.compressToEncodedURIComponent(jsonStr),
+                count: targetRecords.length
+            };
+        }
+        return {
+            token: encodeUtf8ToUrlSafeBase64(jsonStr),
+            count: targetRecords.length
+        };
+    }
 
-        document.getElementById('shareRecordsSummaryText').textContent = `${targetRecords.length} سجل`;
+    function generateManagerShareLink() {
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const withLogo = buildPayloadEncodedToken(true);
+        let shareUrl = `${baseUrl}#r=${withLogo.token}`;
+
+        /* إذا تجاوز طول الرابط 1950 حرفاً بسبب الشعار، نولّد نسخة مضغوطة بدون الشعار لضمان عمل تقصير الرابط وظهور كافة البيانات */
+        if (shareUrl.length > 1950 && settings.logoDataUrl) {
+            const withoutLogo = buildPayloadEncodedToken(false);
+            shareUrl = `${baseUrl}#r=${withoutLogo.token}`;
+        }
+
+        document.getElementById('shareRecordsSummaryText').textContent = `${withLogo.count} سجل`;
         document.getElementById('generatedManagerLinkBox').textContent = shareUrl;
         document.getElementById('hiddenShareLinkInput').value = shareUrl;
 
         const hostWarn = document.getElementById('shareHostWarning');
         const isLocalPreview = window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:');
-        if (isLocalPreview) {
-            hostWarn.style.display = 'block';
-        } else {
-            hostWarn.style.display = 'none';
-        }
+        hostWarn.style.display = isLocalPreview ? 'block' : 'none';
 
-        /* تشغيل التقصير التلقائي مباشرة بدون الحاجة لأي ضغط زر */
         shortenManagerShareLink(false, shareUrl);
         return shareUrl;
     }
 
     async function fetchShortenedUrlWithFallbacks(longUrl) {
         const endpoints = [
-            {
-                url: `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`,
-                parse: (txt) => txt.trim()
-            },
-            {
-                url: `https://api.allorigins.win/raw?url=${encodeURIComponent('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(longUrl))}`,
-                parse: (txt) => txt.trim()
-            },
-            {
-                url: `https://api.allorigins.win/raw?url=${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl))}`,
-                parse: (txt) => txt.trim()
-            },
-            {
-                url: `https://corsproxy.io/?${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl))}`,
-                parse: (txt) => txt.trim()
-            }
+            `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(longUrl))}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl))}`,
+            `https://corsproxy.io/?${encodeURIComponent('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(longUrl))}`
         ];
 
         for (const ep of endpoints) {
             try {
                 const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 6500);
-                const res = await fetch(ep.url, { signal: controller.signal });
+                const timer = setTimeout(() => controller.abort(), 6000);
+                const res = await fetch(ep, { signal: controller.signal });
                 clearTimeout(timer);
                 if (res.ok) {
-                    const out = ep.parse(await res.text());
-                    if (out && out.startsWith('http') && out.length < 80) {
+                    const out = (await res.text()).trim();
+                    if (out && out.startsWith('http') && out.length < 75 && !out.includes('Error')) {
                         return out;
                     }
                 }
@@ -3244,10 +3246,10 @@
         const isLocalPreview = window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:');
         if (isLocalPreview) {
             if (statusText) {
-                statusText.innerHTML = '<i class="fa-solid fa-link"></i> الرابط المباشر جاهز (يتم تقصيره تلقائياً عند فتحه من الاستضافة)';
+                statusText.innerHTML = '<i class="fa-solid fa-link"></i> الرابط جاهز (يتحول لرابط قصير تلقائياً عند رفعه على الاستضافة)';
             }
             if (retryBtn) retryBtn.style.display = 'none';
-            return;
+            return longUrl;
         }
 
         if (statusText) {
@@ -3256,122 +3258,31 @@
         if (retryBtn) retryBtn.style.display = 'none';
 
         const shortUrl = await fetchShortenedUrlWithFallbacks(longUrl);
-        if (currentSeq !== autoShortenSeq) return;
+        if (currentSeq !== autoShortenSeq) return longUrl;
 
         if (shortUrl) {
             document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
             document.getElementById('hiddenShareLinkInput').value = shortUrl;
             if (statusText) {
-                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> تم إنشاء الرابط القصير تلقائياً وجاهز للإرسال';
+                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> تم توليد الرابط القصير بنجاح وجاهز للإرسال';
             }
             if (isManualRetry) notifyToast('تم تقصير الرابط بنجاح!', 'success');
+            return shortUrl;
         } else {
             if (statusText) {
-                statusText.innerHTML = '<i class="fa-solid fa-shield-check"></i> الرابط المباشر المشفر جاهز للنسخ والإرسال فوراً';
+                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> الرابط المباشر المشفر جاهز للنسخ والإرسال فوراً';
             }
             if (retryBtn) retryBtn.style.display = 'inline-flex';
+            return longUrl;
         }
     }
 
-    function generateManagerShareLink() {
-        const scope = document.getElementById('shareScopeSelect').value;
-        const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
-
-        const compactRecords = targetRecords.map(r => [
-            r.name || '',
-            r.role || '-',
-            resolveRecordCategory(r) === 'طالب' ? 's' : 'e',
-            r.type || '',
-            r.gregDate || '',
-            r.hijriDate || '',
-            r.actualTimeText || '-',
-            Number(r.hours) || 0,
-            Number(r.minutes) || 0,
-            Number(r.totalMinutes) || 0,
-            r.excuse || 'بدون عذر',
-            r.notes || ''
-        ]);
-
-        const nowStr = new Date().toISOString().slice(0, 10);
-        const payload = {
-            g: `${toHijriNumeric(nowStr)} (${nowStr})`,
-            s: [
-                settings.eduDept || '',
-                settings.schoolName || '',
-                settings.recorderName || '',
-                settings.principalName || '',
-                settings.officialStart || '07:00',
-                settings.officialEnd || '13:30',
-                Number(settings.dailyWorkHours) || 7,
-                settings.logoDataUrl || ''
-            ],
-            r: compactRecords
-        };
-
-        const jsonStr = JSON.stringify(payload);
-        const encoded = encodeUtf8ToUrlSafeBase64(jsonStr);
-        const baseUrl = window.location.href.split('#')[0].split('?')[0];
-        const shareUrl = `${baseUrl}#r=${encoded}`;
-
-        document.getElementById('shareRecordsSummaryText').textContent = `${targetRecords.length} سجل`;
-        document.getElementById('generatedManagerLinkBox').textContent = shareUrl;
-        document.getElementById('hiddenShareLinkInput').value = shareUrl;
-
-        const btnShorten = document.getElementById('btnShortenLink');
-        if (btnShorten) {
-            btnShorten.disabled = false;
-            btnShorten.innerHTML = '<i class="fa-solid fa-compress"></i> تقصير الرابط الآن';
+    async function sendManagerLinkViaWhatsApp() {
+        let shareUrl = document.getElementById('hiddenShareLinkInput').value || generateManagerShareLink();
+        if (shareUrl.length > 90 && !(window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:'))) {
+            shareUrl = await shortenManagerShareLink(false, shareUrl);
         }
 
-        const hostWarn = document.getElementById('shareHostWarning');
-        if (window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:')) {
-            hostWarn.style.display = 'block';
-        } else {
-            hostWarn.style.display = 'none';
-        }
-        return shareUrl;
-    }
-
-    async function shortenManagerShareLink() {
-        const longUrl = document.getElementById('hiddenShareLinkInput').value || generateManagerShareLink();
-        const btn = document.getElementById('btnShortenLink');
-        if (window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:')) {
-            notifyToast('تقصير الرابط يعمل بعد رفع الملف على الاستضافة (مثل GitHub Pages)', 'error');
-            return;
-        }
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التقصير...';
-
-        const endpoints = [
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`)}`,
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`)}`,
-            `https://corsproxy.io/?${encodeURIComponent(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`)}`,
-            `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`
-        ];
-
-        for (const ep of endpoints) {
-            try {
-                const res = await fetch(ep);
-                if (res.ok) {
-                    const shortUrl = (await res.text()).trim();
-                    if (shortUrl.startsWith('http') && shortUrl.length < 120) {
-                        document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
-                        document.getElementById('hiddenShareLinkInput').value = shortUrl;
-                        btn.innerHTML = '<i class="fa-solid fa-check"></i> تم تقصير الرابط';
-                        notifyToast('تم تقصير الرابط بنجاح! يمكنك نسخه أو إرساله الآن', 'success');
-                        return;
-                    }
-                }
-            } catch (e) {}
-        }
-
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-compress"></i> تقصير الرابط الآن';
-        notifyToast('الرابط الطويل يتجاوز حد خدمات التقصير المجانية بسبب حجم الشعار؛ يمكنك نسخ الرابط مباشرة وسيعمل بكامل البيانات', 'error');
-    }
-
-    function sendManagerLinkViaWhatsApp() {
-        const shareUrl = document.getElementById('hiddenShareLinkInput').value || generateManagerShareLink();
         const phoneRaw = document.getElementById('managerWaPhone').value.trim();
         const phone = formatSaudiPhoneForWa(phoneRaw);
 
@@ -3383,9 +3294,9 @@
         const msg =
             `السلام عليكم ورحمة الله وبركاته\n` +
             `سعادة مدير المدرسة الموقر${schoolLabel}\n` +
-            `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي لحالات الغياب والتأخير والاستئذان:\n` +
+            `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي:\n` +
             `• إجمالي الحالات: ${records.length} (غياب: ${absences} | تأخير: ${delays} | استئذان: ${perms})\n\n` +
-            `للاطلاع على التقرير المفصل والطباعة:\n${shareUrl}`;
+            `رابط التقرير:\n${shareUrl}`;
 
         const waUrl = phone
             ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
