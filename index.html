@@ -1500,6 +1500,17 @@
             padding: 1.5rem 1rem 3rem;
         }
 
+        /* إجبار إخفاء واجهة البرنامج الكاملة وإظهار التقرير فقط على الجوال والكمبيوتر عند وجود رابط التقرير */
+        html.is-report-mode #mainAppWrapper,
+        html.is-report-mode .modal-backdrop,
+        html.is-report-mode .toast-stack {
+            display: none !important;
+        }
+
+        html.is-report-mode #managerOnlyReportView {
+            display: block !important;
+        }
+
         .mgr-report-paper {
             background: #ffffff;
             border-radius: 18px;
@@ -2780,11 +2791,25 @@
     let batchTimerId = null;
     let isManagerReadOnlyMode = false;
 
+    /* كشف مبكر وفوري للرابط على الجوال قبل اكتمال تحميل الصفحة */
+    function hasSharedReportIndicator() {
+        const href = window.location.href || '';
+        const search = window.location.search || '';
+        const hash = window.location.hash || '';
+        return /[?&#]report=/.test(href) || search.includes('report=') || hash.includes('report=');
+    }
+
+    if (hasSharedReportIndicator()) {
+        document.documentElement.classList.add('is-report-mode');
+    }
+
     function bootApplication() {
         loadFromStorage();
+        const isReportUrl = hasSharedReportIndicator();
         const loadedFromShareLink = checkAndLoadSharedManagerLink();
 
-        if (loadedFromShareLink) {
+        if (loadedFromShareLink || isReportUrl) {
+            document.documentElement.classList.add('is-report-mode');
             renderStandaloneManagerReport();
             return;
         }
@@ -2805,9 +2830,20 @@
         });
     }
 
-    document.addEventListener('DOMContentLoaded', bootApplication);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootApplication);
+    } else {
+        bootApplication();
+    }
+    window.addEventListener('pageshow', () => {
+        if (hasSharedReportIndicator() || checkAndLoadSharedManagerLink()) {
+            document.documentElement.classList.add('is-report-mode');
+            renderStandaloneManagerReport();
+        }
+    });
     window.addEventListener('hashchange', () => {
-        if (checkAndLoadSharedManagerLink()) {
+        if (hasSharedReportIndicator() || checkAndLoadSharedManagerLink()) {
+            document.documentElement.classList.add('is-report-mode');
             renderStandaloneManagerReport();
         }
     });
@@ -2876,7 +2912,7 @@
 
         let rawToken = '';
         for (const src of sources) {
-            const match = src.match(/(?:#|\?|&)report=([^&\s]+)/);
+            const match = src.match(/(?:#|\?|&)report=([^&#\s]+)/);
             if (match && match[1]) {
                 rawToken = match[1];
                 break;
@@ -2884,12 +2920,14 @@
         }
         if (!rawToken) return null;
 
-        /* تنظيف الرموز التي قد تضيفها متصفحات الجوال أو واتساب */
-        const cleanToken = rawToken.replace(/\s+/g, '');
+        /* تنظيف الرموز والمسافات التي تضيفها تطبيقات الجوال مثل واتساب أو سفاري */
+        const cleanToken = rawToken.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
         const candidates = [cleanToken];
         try {
             const decodedOnce = decodeURIComponent(cleanToken);
             if (decodedOnce !== cleanToken) candidates.push(decodedOnce);
+            const decodedTwice = decodeURIComponent(decodedOnce);
+            if (decodedTwice !== decodedOnce) candidates.push(decodedTwice);
         } catch (e) {}
 
         for (const token of candidates) {
@@ -2900,6 +2938,15 @@
                         const parsed = JSON.parse(decompressed);
                         const normalized = normalizeDecodedPayload(parsed);
                         if (normalized) return normalized;
+                    }
+                } catch (e) {}
+                try {
+                    /* بديل في حال قام متصفح الجوال باستبدال علامة + بمسافة أو تشفير Base64 */
+                    const decompressedB64 = LZString.decompressFromBase64(token.replace(/-/g, '+').replace(/_/g, '/'));
+                    if (decompressedB64) {
+                        const parsedB64 = JSON.parse(decompressedB64);
+                        const normalizedB64 = normalizeDecodedPayload(parsedB64);
+                        if (normalizedB64) return normalizedB64;
                     }
                 } catch (e) {}
             }
@@ -2914,8 +2961,7 @@
 
     function checkAndLoadSharedManagerLink() {
         try {
-            const hasReportParam = /(?:^|[#?&])report=/.test(window.location.href);
-            if (!hasReportParam) return false;
+            if (!hasSharedReportIndicator()) return false;
 
             const payload = decodeReportPayloadFromUrl();
             if (payload && Array.isArray(payload.records)) {
@@ -2943,6 +2989,7 @@
 
     function renderStandaloneManagerReport() {
         isManagerReadOnlyMode = true;
+        document.documentElement.classList.add('is-report-mode');
         document.title = `تقرير الغياب والتأخير والاستئذان - ${settings.schoolName || 'المدرسة'}`;
 
         /* إخفاء واجهة البرنامج بالكامل وإظهار ورقة التقرير المفصل فقط */
@@ -3070,7 +3117,8 @@
 
     function exitManagerViewMode() {
         isManagerReadOnlyMode = false;
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        document.documentElement.classList.remove('is-report-mode');
+        window.history.replaceState(null, '', window.location.pathname);
         document.getElementById('managerOnlyReportView').style.display = 'none';
         document.getElementById('mainAppWrapper').style.display = 'flex';
         loadFromStorage();
