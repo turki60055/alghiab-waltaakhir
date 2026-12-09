@@ -2751,16 +2751,16 @@
 
             <div class="field-box">
                 <label>الرابط الشامل الجاهز للمشاركة (<span id="shareRecordsSummaryText">0 سجل</span>)</label>
-                <div id="generatedManagerLinkBox" class="share-link-box">جاري توليد الرابط...</div>
+                <div id="generatedManagerLinkBox" class="share-link-box">جاري توليد وتقصير الرابط تلقائياً...</div>
                 <input type="text" id="hiddenShareLinkInput" style="position: absolute; left: -9999px;" readonly>
             </div>
 
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.65rem 0.9rem; border-radius: 10px;">
-                <span style="font-size: 0.82rem; color: #166534; font-weight: 800;">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> هل تريد رابطاً قصيراً جداً (سطر واحد) لإرساله؟
+            <div id="autoShortenStatusBar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.65rem 0.9rem; border-radius: 10px;">
+                <span id="autoShortenStatusText" style="font-size: 0.82rem; color: #166534; font-weight: 800;">
+                    <i class="fa-solid fa-spinner fa-spin"></i> جاري تقصير الرابط تلقائياً...
                 </span>
-                <button type="button" class="btn btn-teal btn-sm" id="btnShortenLink" onclick="shortenManagerShareLink()">
-                    <i class="fa-solid fa-compress"></i> تقصير الرابط الآن
+                <button type="button" class="btn btn-teal btn-sm" id="btnShortenLink" onclick="shortenManagerShareLink(true)" style="display: none;">
+                    <i class="fa-solid fa-rotate"></i> إعادة المحاولة
                 </button>
             </div>
 
@@ -3112,8 +3112,8 @@
     }
 
     function openShareManagerModal() {
-        generateManagerShareLink();
         document.getElementById('shareManagerModal').classList.add('open');
+        generateManagerShareLink();
     }
 
     function closeShareManagerModal() {
@@ -3127,15 +3127,149 @@
         inputEl.setSelectionRange(0, 99999);
         try {
             document.execCommand('copy');
-            notifyToast('تم نسخ الرابط الشامل بنجاح! يمكنك لصقه وإرساله للمدير', 'success');
+            notifyToast('تم نسخ الرابط بنجاح! يمكنك لصقه وإرساله للمدير', 'success');
         } catch (err) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(inputEl.value).then(() => {
-                    notifyToast('تم نسخ الرابط الشامل بنجاح!', 'success');
+                    notifyToast('تم نسخ الرابط بنجاح!', 'success');
                 }).catch(() => {
                     notifyToast('يرجى تحديد الرابط ونسخه يدوياً', 'error');
                 });
             }
+        }
+    }
+
+    let autoShortenSeq = 0;
+
+    function generateManagerShareLink() {
+        const scope = document.getElementById('shareScopeSelect').value;
+        const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
+
+        const compactRecords = targetRecords.map(r => [
+            r.name || '',
+            r.role || '-',
+            resolveRecordCategory(r) === 'طالب' ? 's' : 'e',
+            r.type || '',
+            r.gregDate || '',
+            r.hijriDate || '',
+            r.actualTimeText || '-',
+            Number(r.hours) || 0,
+            Number(r.minutes) || 0,
+            Number(r.totalMinutes) || 0,
+            r.excuse || 'بدون عذر',
+            r.notes || ''
+        ]);
+
+        const nowStr = new Date().toISOString().slice(0, 10);
+        const payload = {
+            g: `${toHijriNumeric(nowStr)} (${nowStr})`,
+            s: [
+                settings.eduDept || '',
+                settings.schoolName || '',
+                settings.recorderName || '',
+                settings.principalName || '',
+                settings.officialStart || '07:00',
+                settings.officialEnd || '13:30',
+                Number(settings.dailyWorkHours) || 7,
+                settings.logoDataUrl || ''
+            ],
+            r: compactRecords
+        };
+
+        const jsonStr = JSON.stringify(payload);
+        const encoded = encodeUtf8ToUrlSafeBase64(jsonStr);
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const shareUrl = `${baseUrl}#r=${encoded}`;
+
+        document.getElementById('shareRecordsSummaryText').textContent = `${targetRecords.length} سجل`;
+        document.getElementById('generatedManagerLinkBox').textContent = shareUrl;
+        document.getElementById('hiddenShareLinkInput').value = shareUrl;
+
+        const hostWarn = document.getElementById('shareHostWarning');
+        const isLocalPreview = window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:');
+        if (isLocalPreview) {
+            hostWarn.style.display = 'block';
+        } else {
+            hostWarn.style.display = 'none';
+        }
+
+        /* تشغيل التقصير التلقائي مباشرة بدون الحاجة لأي ضغط زر */
+        shortenManagerShareLink(false, shareUrl);
+        return shareUrl;
+    }
+
+    async function fetchShortenedUrlWithFallbacks(longUrl) {
+        const endpoints = [
+            {
+                url: `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`,
+                parse: (txt) => txt.trim()
+            },
+            {
+                url: `https://api.allorigins.win/raw?url=${encodeURIComponent('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(longUrl))}`,
+                parse: (txt) => txt.trim()
+            },
+            {
+                url: `https://api.allorigins.win/raw?url=${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl))}`,
+                parse: (txt) => txt.trim()
+            },
+            {
+                url: `https://corsproxy.io/?${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl))}`,
+                parse: (txt) => txt.trim()
+            }
+        ];
+
+        for (const ep of endpoints) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 6500);
+                const res = await fetch(ep.url, { signal: controller.signal });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const out = ep.parse(await res.text());
+                    if (out && out.startsWith('http') && out.length < 80) {
+                        return out;
+                    }
+                }
+            } catch (e) {}
+        }
+        return '';
+    }
+
+    async function shortenManagerShareLink(isManualRetry = false, providedLongUrl = '') {
+        const currentSeq = ++autoShortenSeq;
+        const longUrl = providedLongUrl || document.getElementById('hiddenShareLinkInput').value;
+        const statusText = document.getElementById('autoShortenStatusText');
+        const retryBtn = document.getElementById('btnShortenLink');
+
+        const isLocalPreview = window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:');
+        if (isLocalPreview) {
+            if (statusText) {
+                statusText.innerHTML = '<i class="fa-solid fa-link"></i> الرابط المباشر جاهز (يتم تقصيره تلقائياً عند فتحه من الاستضافة)';
+            }
+            if (retryBtn) retryBtn.style.display = 'none';
+            return;
+        }
+
+        if (statusText) {
+            statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري توليد الرابط القصير تلقائياً...';
+        }
+        if (retryBtn) retryBtn.style.display = 'none';
+
+        const shortUrl = await fetchShortenedUrlWithFallbacks(longUrl);
+        if (currentSeq !== autoShortenSeq) return;
+
+        if (shortUrl) {
+            document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
+            document.getElementById('hiddenShareLinkInput').value = shortUrl;
+            if (statusText) {
+                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> تم إنشاء الرابط القصير تلقائياً وجاهز للإرسال';
+            }
+            if (isManualRetry) notifyToast('تم تقصير الرابط بنجاح!', 'success');
+        } else {
+            if (statusText) {
+                statusText.innerHTML = '<i class="fa-solid fa-shield-check"></i> الرابط المباشر المشفر جاهز للنسخ والإرسال فوراً';
+            }
+            if (retryBtn) retryBtn.style.display = 'inline-flex';
         }
     }
 
@@ -3175,9 +3309,7 @@
         };
 
         const jsonStr = JSON.stringify(payload);
-        const encoded = (typeof LZString !== 'undefined')
-            ? LZString.compressToEncodedURIComponent(jsonStr)
-            : encodeUtf8ToUrlSafeBase64(jsonStr);
+        const encoded = encodeUtf8ToUrlSafeBase64(jsonStr);
         const baseUrl = window.location.href.split('#')[0].split('?')[0];
         const shareUrl = `${baseUrl}#r=${encoded}`;
 
@@ -3204,43 +3336,38 @@
         const longUrl = document.getElementById('hiddenShareLinkInput').value || generateManagerShareLink();
         const btn = document.getElementById('btnShortenLink');
         if (window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:')) {
-            notifyToast('تقصير الرابط يعمل تلقائياً بعد رفع الملف على الاستضافة (مثل GitHub Pages)', 'error');
+            notifyToast('تقصير الرابط يعمل بعد رفع الملف على الاستضافة (مثل GitHub Pages)', 'error');
             return;
         }
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التقصير...';
 
-        try {
-            const res = await fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`);
-            if (res.ok) {
-                const shortUrl = (await res.text()).trim();
-                if (shortUrl.startsWith('http')) {
-                    document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
-                    document.getElementById('hiddenShareLinkInput').value = shortUrl;
-                    btn.innerHTML = '<i class="fa-solid fa-check"></i> تم تقصير الرابط';
-                    notifyToast('تم تقصير الرابط بنجاح! يمكنك نسخه أو إرساله الآن', 'success');
-                    return;
-                }
-            }
-            throw new Error('fallback');
-        } catch (e) {
+        const endpoints = [
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`)}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`)}`,
+            `https://corsproxy.io/?${encodeURIComponent(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`)}`,
+            `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`
+        ];
+
+        for (const ep of endpoints) {
             try {
-                const res2 = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
-                if (res2.ok) {
-                    const shortUrl2 = (await res2.text()).trim();
-                    if (shortUrl2.startsWith('http')) {
-                        document.getElementById('generatedManagerLinkBox').textContent = shortUrl2;
-                        document.getElementById('hiddenShareLinkInput').value = shortUrl2;
+                const res = await fetch(ep);
+                if (res.ok) {
+                    const shortUrl = (await res.text()).trim();
+                    if (shortUrl.startsWith('http') && shortUrl.length < 120) {
+                        document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
+                        document.getElementById('hiddenShareLinkInput').value = shortUrl;
                         btn.innerHTML = '<i class="fa-solid fa-check"></i> تم تقصير الرابط';
-                        notifyToast('تم تقصير الرابط بنجاح!', 'success');
+                        notifyToast('تم تقصير الرابط بنجاح! يمكنك نسخه أو إرساله الآن', 'success');
                         return;
                     }
                 }
-            } catch (e2) {}
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-compress"></i> تقصير الرابط الآن';
-            notifyToast('تعذر الاتصال بخدمة التقصير حالياً، الرابط المضغوط جاهز للنسخ والإرسال مباشرة', 'error');
+            } catch (e) {}
         }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-compress"></i> تقصير الرابط الآن';
+        notifyToast('الرابط الطويل يتجاوز حد خدمات التقصير المجانية بسبب حجم الشعار؛ يمكنك نسخ الرابط مباشرة وسيعمل بكامل البيانات', 'error');
     }
 
     function sendManagerLinkViaWhatsApp() {
@@ -4733,7 +4860,7 @@
         reader.onload = (e) => {
             const img = new Image();
             img.onload = () => {
-                const maxDim = 96;
+                const maxDim = 64;
                 let w = img.width;
                 let h = img.height;
                 if (w > maxDim || h > maxDim) {
@@ -4752,10 +4879,10 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
-                settings.logoDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                settings.logoDataUrl = canvas.toDataURL('image/jpeg', 0.55);
                 persistSettings();
                 syncSettingsToScreen();
-                notifyToast('تم تحديث الشعار وحفظه بحجم خفيف للنقل في الرابط', 'success');
+                notifyToast('تم تحديث الشعار وضغطه بنجاح لينتقل بسرعة داخل الرابط', 'success');
             };
             img.src = e.target.result;
         };
