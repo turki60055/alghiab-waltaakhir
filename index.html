@@ -2388,6 +2388,42 @@
                 <input type="time" id="cfgStart" value="07:00">
             </div>
             <div class="field-box">
+                <label>وقت نهاية الدوام الرسمي <span class="req-star">*</span></label>
+                <input type="time" id="cfgEnd" value="13:30">
+            </div>
+            <div class="field-box">
+                <label>نصاب ساعات العمل اليومي (ساعة)</label>
+                <input type="number" id="cfgDailyHours" min="1" max="12" step="0.5" value="7">
+            </div>
+            <div class="field-box">
+                <label>الإدارة العامة للتعليم</label>
+                <input type="text" id="cfgEduDept" placeholder="مثال: الإدارة العامة للتعليم بمنطقة نجران">
+            </div>
+            <div class="field-box">
+                <label>اسم المدرسة</label>
+                <input type="text" id="cfgSchoolName" placeholder="مثال: ثانوية الملك فهد">
+            </div>
+            <div class="field-box">
+                <label>اسم الموظف المختص بالرصد</label>
+                <input type="text" id="cfgRecorder" placeholder="الاسم للظهور في الطباعة والتقرير">
+            </div>
+            <div class="field-box field-span-2">
+                <label>اسم مدير المدرسة</label>
+                <input type="text" id="cfgPrincipal" placeholder="الاسم للظهور في الاعتماد والرسائل">
+            </div>
+        </div>
+        <div class="modal-bottom">
+            <button type="button" class="btn btn-danger-soft" id="btnRemoveLogo" onclick="clearSchoolLogo()" style="display: none; margin-left: auto;">
+                <i class="fa-solid fa-trash"></i> إزالة الشعار
+            </button>
+            <button type="button" class="btn btn-primary" onclick="saveSettingsModal()">
+                <i class="fa-solid fa-floppy-disk"></i> حفظ الإعدادات
+            </button>
+            <button type="button" class="btn btn-outline" onclick="closeSettingsModal()">إلغاء</button>
+        </div>
+    </div>
+</div>
+
 <!-- نافذة مشاركة الرابط المباشر للمدير -->
 <div id="shareManagerModal" class="modal-backdrop no-print">
     <div class="modal-dialog" style="max-width: 620px;">
@@ -2588,18 +2624,23 @@
     }
 
     function openShareManagerModal() {
-        if (records.length === 0) {
-            notify('لا توجد سجلات مسجلة حالياً لتضمينها في الرابط', 'error');
-            return;
+        try {
+            const savedManagerPhone = localStorage.getItem('school_manager_wa_phone') || '';
+            document.getElementById('managerWaPhone').value = savedManagerPhone;
+
+            const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'about:' || window.location.href.startsWith('blob:');
+            document.getElementById('shareHostWarning').style.display = isLocalFile ? 'block' : 'none';
+
+            generateManagerShareLink();
+            document.getElementById('shareManagerModal').classList.add('open');
+
+            if (records.length === 0) {
+                notify('تم فتح نافذة المشاركة (ملاحظة: لا توجد سجلات مسجلة حالياً)', 'info');
+            }
+        } catch (err) {
+            console.error('openShareManagerModal error:', err);
+            notify('حدث خطأ أثناء فتح نافذة المشاركة', 'error');
         }
-        const savedManagerPhone = localStorage.getItem('school_manager_wa_phone') || '';
-        document.getElementById('managerWaPhone').value = savedManagerPhone;
-
-        const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'about:';
-        document.getElementById('shareHostWarning').style.display = isLocalFile ? 'block' : 'none';
-
-        generateManagerShareLink();
-        document.getElementById('shareManagerModal').classList.add('open');
     }
 
     function closeShareManagerModal() {
@@ -2659,7 +2700,10 @@
             records: compactRecords
         };
 
-        const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(payload));
+        const jsonPayload = JSON.stringify(payload);
+        const compressed = (typeof LZString !== 'undefined')
+            ? LZString.compressToEncodedURIComponent(jsonPayload)
+            : encodeURIComponent(jsonPayload);
         const baseUrl = window.location.href.split('#')[0];
         const fullUrl = `${baseUrl}#report=${compressed}`;
 
@@ -2888,7 +2932,8 @@
 
         const editId = document.getElementById('editingId').value;
         const name = document.getElementById('inputName').value.trim();
-        const role = document.getElementById('inputRole').value.trim() || '-';
+        const roleEl = document.getElementById('inputRole');
+        const role = roleEl ? (roleEl.value.trim() || '-') : '-';
         const type = document.getElementById('inputType').value;
         const gregDate = document.getElementById('inputDate').value;
         const hijriDate = toHijriNumeric(gregDate);
@@ -2957,7 +3002,8 @@
     function resetEntryForm() {
         document.getElementById('editingId').value = '';
         document.getElementById('inputName').value = '';
-        document.getElementById('inputRole').value = '';
+        const roleEl = document.getElementById('inputRole');
+        if (roleEl) roleEl.value = '';
         document.getElementById('inputNotes').value = '';
         document.getElementById('inputPhone').value = '';
         document.getElementById('btnClearName').style.display = 'none';
@@ -2976,7 +3022,8 @@
         document.getElementById('editingId').value = item.id;
         document.getElementById('inputName').value = item.name;
         document.getElementById('btnClearName').style.display = 'flex';
-        document.getElementById('inputRole').value = item.role === '-' ? '' : item.role;
+        const roleEl = document.getElementById('inputRole');
+        if (roleEl) roleEl.value = item.role === '-' ? '' : item.role;
         document.getElementById('inputPhone').value = item.phone || getPersonPhoneFromDirectory(item.name);
         selectMovementTile(item.type);
         document.getElementById('inputDate').value = item.gregDate;
@@ -3225,7 +3272,8 @@
         if (!person) return;
 
         document.getElementById('inputName').value = person.name;
-        document.getElementById('inputRole').value = person.role && person.role !== '-' ? person.role : '';
+        const roleEl = document.getElementById('inputRole');
+        if (roleEl) roleEl.value = person.role && person.role !== '-' ? person.role : '';
         document.getElementById('inputPhone').value = person.phone || '';
         document.getElementById('btnClearName').style.display = 'flex';
         closeSmartDropdown();
@@ -3632,7 +3680,8 @@
             notify('يرجى إدخال أو اختيار اسم الطالب أو الموظف أولاً', 'error');
             return;
         }
-        const role = document.getElementById('inputRole').value.trim() || '-';
+        const roleEl = document.getElementById('inputRole');
+        const role = roleEl ? (roleEl.value.trim() || '-') : '-';
         const type = document.getElementById('inputType').value;
         const gregDate = document.getElementById('inputDate').value;
         const hijriDate = toHijriNumeric(gregDate);
@@ -3670,9 +3719,10 @@
             notify('يرجى إدخال الاسم قبل الحفظ والإرسال', 'error');
             return;
         }
+        const roleEl = document.getElementById('inputRole');
         const formSnapshot = {
             name,
-            role: document.getElementById('inputRole').value.trim() || '-',
+            role: roleEl ? (roleEl.value.trim() || '-') : '-',
             phone: document.getElementById('inputPhone').value.trim(),
             type: document.getElementById('inputType').value,
             gregDate: document.getElementById('inputDate').value,
@@ -4166,33 +4216,6 @@
         refreshKPIs();
         closeSettingsModal();
         notify('تم حفظ إعدادات المدرسة ونصاب الساعات بنجاح', 'success');
-    }
-
-    function closeSettingsModal() {
-        document.getElementById('settingsModal').classList.remove('open');
-    }
-
-    function saveSettingsModal() {
-        const startVal = document.getElementById('cfgStart').value;
-        const endVal = document.getElementById('cfgEnd').value;
-
-        if (!startVal || !endVal) {
-            notify('يرجى تحديد وقت بداية ونهاية الدوام الرسمي', 'error');
-            return;
-        }
-
-        settings.officialStart = startVal;
-        settings.officialEnd = endVal;
-        settings.eduDept = document.getElementById('cfgEduDept').value.trim() || 'الإدارة العامة للتعليم';
-        settings.schoolName = document.getElementById('cfgSchoolName').value.trim();
-        settings.recorderName = document.getElementById('cfgRecorder').value.trim();
-        settings.principalName = document.getElementById('cfgPrincipal').value.trim();
-
-        persistSettings();
-        syncSettingsToUI();
-        recalculateDuration();
-        closeSettingsModal();
-        notify('تم حفظ إعدادات المدرسة وأوقات الدوام بنجاح', 'success');
     }
 
     function handleLogoFile(event) {
