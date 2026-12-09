@@ -1193,6 +1193,117 @@
         .toast-item.success { border-right-color: #10b981; }
         .toast-item.error { border-right-color: #ef4444; }
 
+        /* =========================================================
+           تنسيقات ميزة الإرسال الجماعي الآمن عبر واتساب (بحد أقصى 10)
+           ========================================================= */
+        .bulk-wa-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            background: linear-gradient(to left, #f0fdf4, #ffffff);
+            border: 1.5px solid #86efac;
+            border-right: 5px solid #16a34a;
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .bulk-wa-counter {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: #dcfce7;
+            color: #166534;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 800;
+        }
+
+        .bulk-wa-counter.limit-reached {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .row-select-chk {
+            width: 19px;
+            height: 19px;
+            accent-color: #16a34a;
+            cursor: pointer;
+        }
+
+        .batch-queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 0.25rem;
+        }
+
+        .batch-item-card {
+            border: 1.5px solid var(--border-light);
+            border-radius: 12px;
+            padding: 0.75rem 0.9rem;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            transition: all 0.2s ease;
+        }
+
+        .batch-item-card.sent {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .batch-item-card.active-step {
+            border-color: #16a34a;
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+        }
+
+        .batch-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .batch-item-card.sent .batch-step-num {
+            background: #16a34a;
+        }
+
+        .batch-phone-input {
+            width: 145px !important;
+            height: 34px !important;
+            font-size: 0.84rem !important;
+            padding: 0 0.55rem !important;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .safety-shield-note {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 0.65rem 0.9rem;
+            border-radius: 10px;
+            font-size: 0.81rem;
+            line-height: 1.6;
+        }
+
         /* تذييل الطباعة المخفي على الشاشة */
         .print-signatures-footer {
             display: none;
@@ -1330,22 +1441,52 @@
         }
 
         @media (max-width: 768px) {
+            .app-wrapper {
+                padding: 0.75rem 0.65rem 2.5rem;
+                gap: 0.9rem;
+            }
+            .official-header-card {
+                padding: 1rem 0.9rem;
+            }
             .official-header-grid {
                 grid-template-columns: 1fr;
                 text-align: center;
-                gap: 1rem;
+                gap: 0.85rem;
             }
             .header-right-block {
                 justify-self: center;
+                min-width: auto;
+                width: 100%;
             }
             .header-left-block {
                 justify-self: center;
                 align-items: center;
                 text-align: center;
+                width: 100%;
+            }
+            .system-badge-title {
+                font-size: 1rem;
+                justify-content: center;
             }
             .system-meta-row,
             .header-toolbar {
                 justify-content: center;
+            }
+            .excel-sync-panel {
+                padding: 0.9rem;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .excel-actions-side {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.45rem;
+            }
+            .excel-actions-side .btn,
+            .excel-actions-side label.btn {
+                width: 100%;
+                font-size: 0.8rem;
+                padding: 0 0.5rem;
             }
             .kpi-grid,
             .entry-form-grid,
@@ -1353,12 +1494,42 @@
             .modal-content-body {
                 grid-template-columns: 1fr;
             }
+            .section-card {
+                padding: 1rem 0.9rem;
+            }
             .field-span-2 {
                 grid-column: span 1;
             }
-            .dual-date-wrapper {
+            .dual-date-wrapper,
+            .smart-name-wrapper {
                 flex-direction: column;
                 align-items: stretch;
+            }
+            .btn-directory-trigger {
+                width: 100%;
+                justify-content: center;
+            }
+            .form-footer-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .form-footer-actions .btn {
+                width: 100%;
+            }
+            .bulk-wa-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .modal-dialog {
+                max-width: 100% !important;
+                margin: 0;
+                border-radius: 14px;
+            }
+            .modal-bottom {
+                flex-wrap: wrap;
+            }
+            .modal-bottom .btn {
+                flex: 1;
             }
         }
     </style>
@@ -1638,9 +1809,34 @@
     <section class="section-card">
         <div class="section-header no-print">
             <h2 class="section-title"><i class="fa-solid fa-table-list"></i> سجل المتابعة التفصيلي (<span id="rowsCountBadge">0</span>)</h2>
-            <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmClearAll()">
-                <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
-            </button>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-whatsapp btn-sm" onclick="selectNextBatchOfTen()" title="تحديد أول 10 سجلات غير مرسلة تلقائياً">
+                    <i class="fa-solid fa-check-double"></i> تحديد 10 تلقائياً
+                </button>
+                <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmClearAll()">
+                    <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
+                </button>
+            </div>
+        </div>
+
+        <!-- شريط الإرسال الجماعي الآمن (بحد أقصى 10 مستلمين في كل دفعة) -->
+        <div class="bulk-wa-bar no-print">
+            <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                <span id="bulkSelectedCounter" class="bulk-wa-counter">
+                    <i class="fa-brands fa-whatsapp"></i> المحدد للإرسال الجماعي: <strong>0</strong> / 10 كحد أقصى
+                </span>
+                <span style="font-size: 0.8rem; color: var(--text-gray);">
+                    (اختر حتى 10 أشخاص كحد أقصى في الدفعة لحماية رقمك من الحظر، وبعد الإرسال اختر الـ 10 التاليين)
+                </span>
+            </div>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-whatsapp btn-sm" id="btnOpenBatchWa" onclick="openBatchWhatsAppModal()">
+                    <i class="fa-solid fa-paper-plane"></i> تجهيز الإرسال الجماعي (0)
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearBatchSelection()">
+                    <i class="fa-solid fa-xmark"></i> إلغاء التحديد
+                </button>
+            </div>
         </div>
 
         <!-- تنبيه الطلاب والموظفين الأكثر غياباً مع إرسال واتساب مباشر -->
@@ -1683,6 +1879,7 @@
             <table id="attendanceTable">
                 <thead>
                     <tr>
+                        <th class="no-print" style="width: 42px;" title="تحديد للإرسال الجماعي (بحد أقصى 10)">تحديد</th>
                         <th>م</th>
                         <th>الاسم</th>
                         <th>الصفة / الصف</th>
@@ -1903,6 +2100,44 @@
     </div>
 </div>
 
+<!-- نافذة الإرسال الجماعي الآمن عبر واتساب (دفعات من 10 مستلمين) -->
+<div id="batchWhatsappModal" class="modal-backdrop no-print">
+    <div class="modal-dialog" style="max-width: 720px;">
+        <div class="modal-top" style="background: #15803d;">
+            <h3><i class="fa-brands fa-whatsapp"></i> الإرسال الجماعي الآمن عبر واتساب (<span id="batchModalProgress">0 / 0</span>)</h3>
+            <button type="button" class="modal-close" onclick="closeBatchWhatsAppModal()">&times;</button>
+        </div>
+        <div style="padding: 1.2rem 1.35rem; max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem;">
+            <div class="safety-shield-note">
+                <strong><i class="fa-solid fa-shield-halved"></i> نظام الحماية من الحظر وتنسيق الإرسال المتتابع:</strong>
+                يتم إرسال كل رسالة مخصصة باسم المستلم وتفاصيل حركته بشكل فردي متتابع مع فاصل زمني آمن (4 ثوانٍ بين كل رسالة) وبحد أقصى <strong>10 أشخاص</strong> في الدفعة. بعد إنهاء هذه الدفعة يمكنك اختيار 10 أشخاص جدد مباشرة.
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; background: #f8fafc; padding: 0.7rem 0.9rem; border-radius: 10px; border: 1px solid var(--border-light);">
+                <div style="font-size: 0.85rem; font-weight: 800; color: var(--primary);">
+                    حالة الدفعة الحالية: <span id="batchStatusText" style="color: #16a34a;">جاهزة للإرسال</span>
+                </div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-whatsapp btn-sm" id="btnStartSequentialSend" onclick="startSafeSequentialWhatsApp()">
+                        <i class="fa-solid fa-play"></i> بدء الإرسال المتتابع الآمن (كل 4 ثوانٍ)
+                    </button>
+                    <button type="button" class="btn btn-danger-soft btn-sm" id="btnStopSequentialSend" onclick="stopSafeSequentialWhatsApp()" style="display: none;">
+                        <i class="fa-solid fa-stop"></i> إيقاف مؤقت
+                    </button>
+                </div>
+            </div>
+
+            <div id="batchQueueContainer" class="batch-queue-list"></div>
+        </div>
+        <div class="modal-bottom">
+            <button type="button" class="btn btn-primary" onclick="finishBatchAndSelectNextTen()">
+                <i class="fa-solid fa-forward-step"></i> إنهاء الدفعة وتحديد الـ 10 التاليين
+            </button>
+            <button type="button" class="btn btn-outline" onclick="closeBatchWhatsAppModal()">إغلاق</button>
+        </div>
+    </div>
+</div>
+
 <!-- نافذة الإعدادات -->
 <div id="settingsModal" class="modal-backdrop no-print">
     <div class="modal-dialog">
@@ -2000,6 +2235,12 @@
     let activeWaTargetName = '';
     let activeWaTargetRole = '';
     let activeWaTargetCategory = 'موظف';
+
+    /* متغيرات الإرسال الجماعي الآمن (بحد أقصى 10 أشخاص لكل دفعة) */
+    const MAX_BATCH_WHATSAPP = 10;
+    let selectedBatchIds = new Set();
+    let batchQueueItems = [];
+    let batchTimerId = null;
 
     document.addEventListener('DOMContentLoaded', () => {
         loadFromStorage();
@@ -2341,11 +2582,18 @@
             const repeatTag = (r.type === 'غياب' && absTotal >= 2)
                 ? `<span class="repeat-alert-badge" title="إجمالي أيام غياب هذا الاسم: ${absTotal}"><i class="fa-solid fa-fire"></i> غياب متكرر (${absTotal})</span>`
                 : '';
+            const sentWaTag = r.waSent
+                ? `<span class="repeat-alert-badge" style="background:#dcfce7; color:#166534; border-color:#86efac;" title="تم إرسال إشعار واتساب"><i class="fa-solid fa-check-double"></i> أُرسل</span>`
+                : '';
+            const isChecked = selectedBatchIds.has(r.id) ? 'checked' : '';
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
+                <td class="no-print">
+                    <input type="checkbox" class="row-select-chk" ${isChecked} onchange="toggleRecordForBatch(${r.id}, this)" title="تحديد للإرسال الجماعي (الحد الأقصى 10)">
+                </td>
                 <td>${i + 1}</td>
-                <td style="font-weight: 800; text-align: right;">${safeHtml(r.name)}${repeatTag}</td>
+                <td style="font-weight: 800; text-align: right;">${safeHtml(r.name)}${repeatTag}${sentWaTag}</td>
                 <td>${safeHtml(r.role)}</td>
                 <td><span class="badge-type badge-${r.type}">${r.type}</span></td>
                 <td>${r.hijriDate}</td>
@@ -2367,6 +2615,7 @@
             tbody.appendChild(tr);
         });
 
+        updateBatchSelectionUI();
         renderFrequentAbsencesBanner();
     }
 
@@ -2977,6 +3226,254 @@
         window.open(waUrl, '_blank', 'noopener,noreferrer');
         closeWhatsAppModal();
         notify('تم فتح واتساب وتجهيز الرسالة للإرسال', 'success');
+    }
+
+    /* =========================================================
+       نظام الإرسال الجماعي الآمن عبر واتساب (الحد الأقصى 10 مستلمين)
+       ========================================================= */
+    function toggleRecordForBatch(recordId, checkboxEl) {
+        if (checkboxEl.checked) {
+            if (selectedBatchIds.size >= MAX_BATCH_WHATSAPP) {
+                checkboxEl.checked = false;
+                notify(`الحد الأقصى للاختيار في الدفعة الواحدة هو (${MAX_BATCH_WHATSAPP}) أشخاص لحماية واتساب من الحظر. أرسل هذه الدفعة أولاً ثم اختر الـ 10 التاليين.`, 'error');
+                return;
+            }
+            selectedBatchIds.add(recordId);
+        } else {
+            selectedBatchIds.delete(recordId);
+        }
+        updateBatchSelectionUI();
+    }
+
+    function updateBatchSelectionUI() {
+        /* تنظيف أي معرفات محذوفة */
+        const validIds = new Set(records.map(r => r.id));
+        selectedBatchIds.forEach(id => {
+            if (!validIds.has(id)) selectedBatchIds.delete(id);
+        });
+
+        const count = selectedBatchIds.size;
+        const counterEl = document.getElementById('bulkSelectedCounter');
+        const openBtn = document.getElementById('btnOpenBatchWa');
+
+        if (counterEl) {
+            counterEl.innerHTML = `<i class="fa-brands fa-whatsapp"></i> المحدد للإرسال الجماعي: <strong>${count}</strong> / ${MAX_BATCH_WHATSAPP} كحد أقصى`;
+            if (count >= MAX_BATCH_WHATSAPP) {
+                counterEl.classList.add('limit-reached');
+            } else {
+                counterEl.classList.remove('limit-reached');
+            }
+        }
+        if (openBtn) {
+            openBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> تجهيز الإرسال الجماعي (${count})`;
+        }
+    }
+
+    function clearBatchSelection() {
+        selectedBatchIds.clear();
+        renderRecordsTable();
+        notify('تم إلغاء تحديد القائمة الجماعية', 'info');
+    }
+
+    function selectNextBatchOfTen() {
+        /* اختيار أول 10 سجلات لم يتم إرسال واتساب لها بعد حسب الفلترة الحالية */
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const fType = document.getElementById('filterType').value;
+        const fFrom = document.getElementById('filterFrom').value;
+        const fTo = document.getElementById('filterTo').value;
+
+        const candidates = records.filter(r => {
+            const matchQ = !q ||
+                r.name.toLowerCase().includes(q) ||
+                (r.role && r.role.toLowerCase().includes(q)) ||
+                (r.notes && r.notes.toLowerCase().includes(q));
+            const matchType = fType === 'الكل' || r.type === fType;
+            const matchFrom = !fFrom || r.gregDate >= fFrom;
+            const matchTo = !fTo || r.gregDate <= fTo;
+            return matchQ && matchType && matchFrom && matchTo && !r.waSent;
+        });
+
+        if (candidates.length === 0) {
+            notify('جميع السجلات المعروضة تم إرسال رسائل واتساب لها مسبقاً', 'info');
+            return;
+        }
+
+        selectedBatchIds.clear();
+        candidates.slice(0, MAX_BATCH_WHATSAPP).forEach(r => selectedBatchIds.add(r.id));
+        renderRecordsTable();
+        notify(`تم تحديد (${selectedBatchIds.size}) مستلمين كدفعة جاهزة للإرسال`, 'success');
+    }
+
+    function openBatchWhatsAppModal() {
+        if (selectedBatchIds.size === 0) {
+            notify('يرجى تحديد اسم واحد على الأقل (بحد أقصى 10 أشخاص) من الجدول أولاً', 'error');
+            return;
+        }
+
+        stopSafeSequentialWhatsApp();
+        batchQueueItems = [];
+
+        selectedBatchIds.forEach(id => {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            const category = resolveRecordCategory(rec);
+            const totalAbsences = records.filter(x => x.name === rec.name && x.type === 'غياب').length;
+            const phone = rec.phone || getPersonPhoneFromDirectory(rec.name) || '';
+            const message = buildWhatsAppMessage({
+                ...rec,
+                category,
+                totalAbsences
+            });
+
+            batchQueueItems.push({
+                recordId: rec.id,
+                name: rec.name,
+                role: rec.role,
+                category,
+                type: rec.type,
+                phone,
+                message,
+                sent: false
+            });
+        });
+
+        renderBatchQueueList();
+        document.getElementById('batchWhatsappModal').classList.add('open');
+    }
+
+    function closeBatchWhatsAppModal() {
+        stopSafeSequentialWhatsApp();
+        document.getElementById('batchWhatsappModal').classList.remove('open');
+        renderRecordsTable();
+    }
+
+    function updateBatchItemPhone(idx, newVal) {
+        if (!batchQueueItems[idx]) return;
+        batchQueueItems[idx].phone = newVal.trim();
+        const item = batchQueueItems[idx];
+        if (item.phone) {
+            autoSavePersonToDirectory(item.name, item.role, item.phone);
+            const rec = records.find(r => r.id === item.recordId);
+            if (rec) rec.phone = item.phone;
+            persistRecords();
+        }
+    }
+
+    function renderBatchQueueList() {
+        const container = document.getElementById('batchQueueContainer');
+        const sentCount = batchQueueItems.filter(x => x.sent).length;
+        document.getElementById('batchModalProgress').textContent = `${sentCount} / ${batchQueueItems.length}`;
+
+        container.innerHTML = batchQueueItems.map((item, idx) => {
+            const targetTag = item.category === 'طالب' ? 'ولي أمر الطالب' : 'الموظف';
+            const statusHtml = item.sent
+                ? `<span style="color:#16a34a; font-size:0.8rem; font-weight:800;"><i class="fa-solid fa-circle-check"></i> تم الإرسال</span>`
+                : `<button type="button" class="btn btn-whatsapp btn-sm" onclick="sendSingleBatchItem(${idx})"><i class="fa-brands fa-whatsapp"></i> إرسال الآن</button>`;
+
+            return `
+                <div id="batchCard_${idx}" class="batch-item-card ${item.sent ? 'sent' : ''}">
+                    <div style="display:flex; align-items:center; gap:0.65rem; flex:1; min-width:200px;">
+                        <span class="batch-step-num">${item.sent ? '✓' : idx + 1}</span>
+                        <div>
+                            <div style="font-weight:800; font-size:0.9rem; color:var(--text-dark);">${safeHtml(item.name)}</div>
+                            <div style="font-size:0.76rem; color:var(--text-gray);">${targetTag} • حركة: <strong>${item.type}</strong></div>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                        <input type="text" class="batch-phone-input" value="${safeHtml(item.phone)}"
+                               placeholder="05XXXXXXXX" onchange="updateBatchItemPhone(${idx}, this.value)">
+                        ${statusHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function sendSingleBatchItem(idx) {
+        const item = batchQueueItems[idx];
+        if (!item) return false;
+
+        const intlPhone = normalizeSaudiPhone(item.phone);
+        if (!intlPhone || intlPhone.length < 10) {
+            notify(`يرجى إدخال رقم جوال صحيح لـ (${item.name}) قبل الإرسال`, 'error');
+            return false;
+        }
+
+        const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(item.message)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+        item.sent = true;
+        const rec = records.find(r => r.id === item.recordId);
+        if (rec) {
+            rec.waSent = true;
+            rec.phone = item.phone;
+        }
+        persistRecords();
+        renderBatchQueueList();
+        return true;
+    }
+
+    function startSafeSequentialWhatsApp() {
+        const nextIndex = batchQueueItems.findIndex(item => !item.sent);
+        if (nextIndex === -1) {
+            notify('اكتمل إرسال جميع رسائل هذه الدفعة بنجاح!', 'success');
+            stopSafeSequentialWhatsApp();
+            return;
+        }
+
+        document.getElementById('btnStartSequentialSend').style.display = 'none';
+        document.getElementById('btnStopSequentialSend').style.display = 'inline-flex';
+        document.getElementById('batchStatusText').textContent = 'جاري الإرسال المتتابع الآمن...';
+
+        /* إرسال أول رسالة غير مرسلة فوراً ثم جدولة البقية بفاصل 4 ثوانٍ */
+        const firstSent = sendSingleBatchItem(nextIndex);
+        if (!firstSent) {
+            stopSafeSequentialWhatsApp();
+            return;
+        }
+
+        let countdown = 4;
+        batchTimerId = setInterval(() => {
+            const upcomingIdx = batchQueueItems.findIndex(item => !item.sent);
+            if (upcomingIdx === -1) {
+                stopSafeSequentialWhatsApp();
+                document.getElementById('batchStatusText').textContent = 'اكتمل إرسال الدفعة بالكامل ✓';
+                notify('تم إرسال جميع رسائل الدفعة (10 كحد أقصى) بأمان!', 'success');
+                return;
+            }
+
+            countdown--;
+            if (countdown > 0) {
+                document.getElementById('batchStatusText').textContent = `الرسالة التالية (${batchQueueItems[upcomingIdx].name}) خلال ${countdown} ثوانٍ...`;
+            } else {
+                const ok = sendSingleBatchItem(upcomingIdx);
+                if (!ok) {
+                    stopSafeSequentialWhatsApp();
+                    return;
+                }
+                countdown = 4;
+            }
+        }, 1000);
+    }
+
+    function stopSafeSequentialWhatsApp() {
+        if (batchTimerId) {
+            clearInterval(batchTimerId);
+            batchTimerId = null;
+        }
+        const startBtn = document.getElementById('btnStartSequentialSend');
+        const stopBtn = document.getElementById('btnStopSequentialSend');
+        const statusTxt = document.getElementById('batchStatusText');
+        if (startBtn) startBtn.style.display = 'inline-flex';
+        if (stopBtn) stopBtn.style.display = 'none';
+        if (statusTxt) statusTxt.textContent = 'متوقف / جاهز للاستئناف';
+    }
+
+    function finishBatchAndSelectNextTen() {
+        stopSafeSequentialWhatsApp();
+        selectedBatchIds.clear();
+        closeBatchWhatsAppModal();
+        selectNextBatchOfTen();
     }
 
     /* إبراز قائمة الأكثر غياباً في شريط علوي سريع الإرسال */
