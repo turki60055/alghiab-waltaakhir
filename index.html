@@ -3024,3 +3024,474 @@
             `;
         }).join('');
     }
+
+    /* =========================================================
+       دوال إدارة عناصر الدليل، التخزين المحلي، الإعدادات، و Excel
+       ========================================================= */
+    function selectPersonFromModal(personId) {
+        selectPersonFromDropdown(personId);
+        closeDirectoryModal();
+        notify('تم اختيار الاسم وتعبئة بياناته في النموذج', 'success');
+    }
+
+    async function deleteDirectoryItem(personId) {
+        const ok = await askConfirmation('هل تريد حذف هذا الاسم من دليل الأسماء؟', 'حذف اسم من الدليل', 'نعم، احذف', 'إلغاء');
+        if (!ok) return;
+        directoryPeople = directoryPeople.filter(p => String(p.id) !== String(personId));
+        persistDirectory();
+        notify('تم حذف الاسم من الدليل', 'success');
+    }
+
+    async function clearEntireDirectory() {
+        if (directoryPeople.length === 0) return;
+        const ok = await askConfirmation('هل أنت متأكد من مسح جميع الأسماء المسجلة في الدليل؟', 'مسح دليل الأسماء', 'نعم، امسح الدليل', 'تراجع');
+        if (!ok) return;
+        directoryPeople = [];
+        persistDirectory();
+        notify('تم مسح دليل الأسماء بالكامل', 'success');
+    }
+
+    function loadFromStorage() {
+        try {
+            const rawRecords = localStorage.getItem(RECORDS_KEY);
+            if (rawRecords) {
+                const parsed = JSON.parse(rawRecords);
+                if (Array.isArray(parsed)) records = parsed;
+            }
+        } catch (err) {
+            records = [];
+        }
+
+        try {
+            const rawSettings = localStorage.getItem(SETTINGS_KEY);
+            if (rawSettings) {
+                const parsedSet = JSON.parse(rawSettings);
+                if (parsedSet && typeof parsedSet === 'object') {
+                    settings = { ...settings, ...parsedSet };
+                }
+            }
+        } catch (err) {
+            console.warn('تعذر قراءة الإعدادات المحفوظة');
+        }
+
+        try {
+            const rawDir = localStorage.getItem(DIRECTORY_KEY);
+            if (rawDir) {
+                const parsedDir = JSON.parse(rawDir);
+                if (Array.isArray(parsedDir)) directoryPeople = parsedDir;
+            }
+        } catch (err) {
+            directoryPeople = [];
+        }
+    }
+
+    function persistRecords() {
+        try {
+            localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+        } catch (err) {
+            notify('تعذر حفظ البيانات محلياً بسبب امتلاء مساحة التخزين', 'error');
+        }
+    }
+
+    function persistSettings() {
+        try {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (err) {
+            notify('تعذر حفظ الإعدادات محلياً (قد يكون حجم الشعار كبيراً)', 'error');
+        }
+    }
+
+    function syncSettingsToUI() {
+        document.getElementById('hdrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
+        document.getElementById('hdrSchoolName').textContent = settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)';
+        document.getElementById('hdrStartTime').textContent = settings.officialStart || '07:00';
+        document.getElementById('hdrEndTime').textContent = settings.officialEnd || '13:30';
+        document.getElementById('badgeStart').textContent = settings.officialStart || '07:00';
+        document.getElementById('badgeEnd').textContent = settings.officialEnd || '13:30';
+
+        document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart || '07:00');
+        document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd || '13:30');
+
+        document.getElementById('printRecorder').textContent = settings.recorderName || '........................................';
+        document.getElementById('printPrincipal').textContent = settings.principalName || '........................................';
+
+        const logoImg = document.getElementById('headerLogoImage');
+        const logoPlaceholder = document.getElementById('logoPlaceholder');
+        const logoDropZone = document.getElementById('logoDropZone');
+        const btnRemoveLogo = document.getElementById('btnRemoveLogo');
+
+        if (settings.logoDataUrl) {
+            logoImg.src = settings.logoDataUrl;
+            logoImg.style.display = 'block';
+            logoPlaceholder.style.display = 'none';
+            logoDropZone.classList.add('has-logo');
+            if (btnRemoveLogo) btnRemoveLogo.style.display = 'inline-flex';
+        } else {
+            logoImg.src = '';
+            logoImg.style.display = 'none';
+            logoPlaceholder.style.display = 'flex';
+            logoDropZone.classList.remove('has-logo');
+            if (btnRemoveLogo) btnRemoveLogo.style.display = 'none';
+        }
+    }
+
+    function openSettingsModal() {
+        document.getElementById('cfgStart').value = settings.officialStart || '07:00';
+        document.getElementById('cfgEnd').value = settings.officialEnd || '13:30';
+        document.getElementById('cfgEduDept').value = settings.eduDept || '';
+        document.getElementById('cfgSchoolName').value = settings.schoolName || '';
+        document.getElementById('cfgRecorder').value = settings.recorderName || '';
+        document.getElementById('cfgPrincipal').value = settings.principalName || '';
+        document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettingsModal() {
+        const startVal = document.getElementById('cfgStart').value;
+        const endVal = document.getElementById('cfgEnd').value;
+
+        if (!startVal || !endVal) {
+            notify('يرجى تحديد وقت بداية ونهاية الدوام الرسمي', 'error');
+            return;
+        }
+
+        settings.officialStart = startVal;
+        settings.officialEnd = endVal;
+        settings.eduDept = document.getElementById('cfgEduDept').value.trim() || 'الإدارة العامة للتعليم';
+        settings.schoolName = document.getElementById('cfgSchoolName').value.trim();
+        settings.recorderName = document.getElementById('cfgRecorder').value.trim();
+        settings.principalName = document.getElementById('cfgPrincipal').value.trim();
+
+        persistSettings();
+        syncSettingsToUI();
+        recalculateDuration();
+        closeSettingsModal();
+        notify('تم حفظ إعدادات المدرسة وأوقات الدوام بنجاح', 'success');
+    }
+
+    function handleLogoFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            settings.logoDataUrl = e.target.result;
+            persistSettings();
+            syncSettingsToUI();
+            notify('تم تحديث الشعار بنجاح', 'success');
+            event.target.value = '';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearSchoolLogo() {
+        settings.logoDataUrl = '';
+        persistSettings();
+        syncSettingsToUI();
+        notify('تمت إزالة الشعار', 'success');
+    }
+
+    function printOfficialReport() {
+        window.print();
+    }
+
+    /* =========================================================
+       بناء وتصدير ومزامنة ملفات Excel (.xlsx)
+       ========================================================= */
+    function buildRecordsWorkbook() {
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+
+        const headers = [
+            'م',
+            'الاسم',
+            'الصفة / الصف',
+            'التصنيف',
+            'رقم الجوال',
+            'نوع الحركة',
+            'التاريخ الهجري',
+            'التاريخ الميلادي',
+            'الوقت الفعلي',
+            'الساعات',
+            'الدقائق',
+            'إجمالي الدقائق',
+            'حالة العذر',
+            'ملاحظات'
+        ];
+
+        const rows = records.map((r, idx) => [
+            idx + 1,
+            r.name || '',
+            r.role || '-',
+            resolveRecordCategory(r),
+            r.phone || '',
+            r.type || '',
+            r.hijriDate || '',
+            r.gregDate || '',
+            r.actualTimeText || '-',
+            Number(r.hours) || 0,
+            Number(r.minutes) || 0,
+            Number(r.totalMinutes) || 0,
+            r.excuse || 'بدون عذر',
+            r.notes || ''
+        ]);
+
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        ws['!cols'] = [
+            { wch: 6 },
+            { wch: 28 },
+            { wch: 20 },
+            { wch: 12 },
+            { wch: 16 },
+            { wch: 14 },
+            { wch: 16 },
+            { wch: 15 },
+            { wch: 24 },
+            { wch: 10 },
+            { wch: 10 },
+            { wch: 14 },
+            { wch: 16 },
+            { wch: 26 }
+        ];
+        ws['!views'] = [{ rightToLeft: true }];
+
+        XLSX.utils.book_append_sheet(wb, ws, 'سجل المتابعة');
+        return wb;
+    }
+
+    function updateExcelSyncUI(isConnected, labelText, descText) {
+        const pill = document.getElementById('excelSyncPill');
+        const label = document.getElementById('excelSyncLabel');
+        const desc = document.getElementById('excelSyncDesc');
+        const btnUnlink = document.getElementById('btnUnlinkExcel');
+
+        if (isConnected) {
+            pill.classList.remove('off');
+            pill.classList.add('on');
+            label.textContent = labelText;
+            desc.textContent = descText;
+            btnUnlink.style.display = 'inline-flex';
+        } else {
+            pill.classList.remove('on');
+            pill.classList.add('off');
+            label.textContent = 'غير مرتبط بملف';
+            desc.textContent = 'اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.';
+            btnUnlink.style.display = 'none';
+        }
+    }
+
+    async function linkExistingExcelFile() {
+        if (!('showOpenFilePicker' in window)) {
+            notify('متصفحك لا يدعم الكتابة المباشرة للملفات، سيتم تفعيل التصدير التلقائي عند الحفظ.', 'error');
+            isAutoDownloadSyncMode = true;
+            excelFileName = 'سجل_الغياب_والتأخير_المحدث.xlsx';
+            updateExcelSyncUI(true, 'وضع المزامنة بالتنزيل التلقائي', `سيتم تنزيل نسخة محدثة (${excelFileName}) مع كل حركة.`);
+            return;
+        }
+
+        try {
+            const [handle] = await window.showOpenFilePicker({
+                types: [{
+                    description: 'ملفات Excel',
+                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                }],
+                multiple: false
+            });
+            excelFileHandle = handle;
+            excelFileName = handle.name;
+            isAutoDownloadSyncMode = false;
+
+            const file = await handle.getFile();
+            const buffer = await file.arrayBuffer();
+            if (buffer.byteLength > 0) {
+                const wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const importedRows = XLSX.utils.sheet_to_json(ws);
+                if (importedRows.length > 0 && records.length === 0) {
+                    parseAndMergeExcelRows(importedRows);
+                }
+            }
+
+            await pushToLinkedExcel();
+            updateExcelSyncUI(true, `مرتبط: ${excelFileName}`, `المزامنة الفورية نشطة مع الملف (${excelFileName}) على جهازك.`);
+            notify(`تم ربط الملف (${excelFileName}) بنجاح`, 'success');
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                notify('تعذر ربط ملف Excel. تأكد من عدم فتحه في برنامج آخر.', 'error');
+            }
+        }
+    }
+
+    async function linkNewExcelFile() {
+        const defaultName = `سجل_المتابعة_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        if (!('showSaveFilePicker' in window)) {
+            isAutoDownloadSyncMode = true;
+            excelFileName = defaultName;
+            updateExcelSyncUI(true, 'وضع المزامنة بالتنزيل التلقائي', `سيتم تنزيل ملف (${excelFileName}) تلقائياً عند كل تحديث.`);
+            exportStandaloneExcel();
+            return;
+        }
+
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: defaultName,
+                types: [{
+                    description: 'ملف Excel',
+                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                }]
+            });
+            excelFileHandle = handle;
+            excelFileName = handle.name;
+            isAutoDownloadSyncMode = false;
+
+            await pushToLinkedExcel();
+            updateExcelSyncUI(true, `مرتبط: ${excelFileName}`, `يتم حفظ كافة السجلات مباشرة في الملف (${excelFileName}).`);
+            notify(`تم إنشاء وربط الملف (${excelFileName}) بنجاح`, 'success');
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                notify('تعذر إنشاء ملف Excel للربط', 'error');
+            }
+        }
+    }
+
+    function unlinkExcelFile() {
+        excelFileHandle = null;
+        excelFileName = '';
+        isAutoDownloadSyncMode = false;
+        updateExcelSyncUI(false);
+        notify('تم فك الارتباط بملف Excel', 'success');
+    }
+
+    async function pushToLinkedExcel() {
+        if (excelFileHandle) {
+            try {
+                const wb = buildRecordsWorkbook();
+                const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const writable = await excelFileHandle.createWritable();
+                await writable.write(wbOut);
+                await writable.close();
+            } catch (err) {
+                notify('تعذر الكتابة في ملف Excel المرتبط. تأكد من إغلاقه في برنامج Excel.', 'error');
+            }
+        } else if (isAutoDownloadSyncMode) {
+            const wb = buildRecordsWorkbook();
+            XLSX.writeFile(wb, excelFileName || 'سجل_المتابعة_المحدث.xlsx');
+        }
+    }
+
+    function exportStandaloneExcel() {
+        const wb = buildRecordsWorkbook();
+        const fileName = `سجل_الغياب_والتأخير_والاستئذان_${new Date().toISOString().slice(0, 10)}.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        notify('تم تصدير السجل إلى ملف Excel بنجاح', 'success');
+    }
+
+    function parseAndMergeExcelRows(rows) {
+        let importedCount = 0;
+        rows.forEach((row, idx) => {
+            const name = String(row['الاسم'] || row['اسم الموظف'] || row['اسم الطالب'] || '').trim();
+            if (!name || name === 'undefined') return;
+
+            const role = String(row['الصفة / الصف'] || row['الصفة'] || '-').trim();
+            const phone = String(row['رقم الجوال'] || row['الجوال'] || '').trim();
+            const type = String(row['نوع الحركة'] || 'تأخير').trim();
+            const gregDate = String(row['التاريخ الميلادي'] || new Date().toISOString().slice(0, 10)).trim();
+            const hijriDate = String(row['التاريخ الهجري'] || toHijriNumeric(gregDate)).trim();
+            const actualTimeText = String(row['الوقت الفعلي'] || '-').trim();
+            const hours = Number(row['الساعات']) || 0;
+            const minutes = Number(row['الدقائق']) || 0;
+            const totalMinutes = Number(row['إجمالي الدقائق']) || (hours * 60 + minutes);
+            const excuse = String(row['حالة العذر'] || 'بدون عذر').trim();
+            const notes = String(row['ملاحظات'] || '').trim();
+            const category = String(row['التصنيف'] || resolveRecordCategory({ name, role })).trim();
+
+            records.push({
+                id: Date.now() + idx + Math.floor(Math.random() * 1000),
+                name,
+                role,
+                phone,
+                category,
+                type,
+                gregDate,
+                hijriDate,
+                actualTimeText,
+                rawArrival: '',
+                rawPermOut: '',
+                rawPermRet: '',
+                hours,
+                minutes,
+                totalMinutes,
+                excuse,
+                notes
+            });
+            importedCount++;
+        });
+
+        persistRecords();
+        renderRecordsTable();
+        refreshKPIs();
+        return importedCount;
+    }
+
+    function restoreFromExcelFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(ws);
+
+                if (!rows || rows.length === 0) {
+                    notify('الملف المحدد فارغ ولا يحتوي على سجلات', 'error');
+                    return;
+                }
+
+                const count = parseAndMergeExcelRows(rows);
+                notify(`تم استعادة ودمج (${count}) سجل من ملف Excel بنجاح`, 'success');
+                await pushToLinkedExcel();
+            } catch (err) {
+                notify('حدث خطأ أثناء قراءة ملف Excel للاستعادة', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    /* =========================================================
+       دوال الحماية والتنبيهات (XSS Protection & Toast)
+       ========================================================= */
+    function safeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function notify(message, type = 'info') {
+        const stack = document.getElementById('toastStack');
+        if (!stack) return;
+
+        const toast = document.createElement('div');
+        toast.className = `toast-item ${type}`;
+        toast.textContent = message;
+        stack.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => toast.remove(), 320);
+        }, 3400);
+    }
+</script>
+</body>
+</html>
