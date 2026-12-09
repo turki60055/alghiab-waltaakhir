@@ -1885,26 +1885,45 @@
                 <i class="fa-solid fa-file-contract" style="color: #2563eb;"></i> تقرير رسمي مفصل للعرض والاطلاع فقط
             </span>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-whatsapp btn-sm" onclick="exportStandaloneExcel()">
+                    <i class="fa-solid fa-file-excel"></i> تحميل نسخة Excel
+                </button>
                 <button type="button" class="btn btn-dark btn-sm" onclick="window.print()">
                     <i class="fa-solid fa-print"></i> طباعة التقرير (PDF / ورق)
-                </button>
-                <button type="button" class="btn btn-teal btn-sm" onclick="exportStandaloneExcel()">
-                    <i class="fa-solid fa-file-excel"></i> تحميل Excel
                 </button>
             </div>
         </div>
 
         <!-- الترويسة الرسمية للتقرير -->
-        <div class="official-header-grid" style="border-bottom: 2px solid #0f2942; padding-bottom: 1rem;">
+        <div class="official-header-grid" style="border-bottom: 2px solid #cbd5e1; padding-bottom: 1rem;">
             <div class="header-right-block">
                 <div class="ksa-title">المملكة العربية السعودية</div>
                 <div class="moe-title">وزارة التعليم</div>
                 <div class="edu-dept-title" id="mgrEduDept">الإدارة العامة للتعليم</div>
                 <div class="school-name-title" id="mgrSchoolName">المدرسة</div>
             </div>
+            <!-- الوسط: الشعار الرسمي الثابت المدمج -->
             <div class="header-center-logo">
-                <div style="width: 78px; height: 78px; border-radius: 50%; background: #eff6ff; border: 2px solid #bfdbfe; display: flex; align-items: center; justify-content: center; color: #0f2942; font-size: 2rem;">
-                    <i class="fa-solid fa-building-columns"></i>
+                <div style="width: 84px; height: 84px; display: flex; align-items: center; justify-content: center;">
+                    <svg viewBox="0 0 120 120" width="82" height="82" xmlns="http://www.w3.org/2000/svg" aria-label="الشعار الرسمي">
+                        <defs>
+                            <linearGradient id="mgrCrestGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#0f2942"/>
+                                <stop offset="100%" stop-color="#0f766e"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="60" cy="60" r="55" fill="#f0fdfa" stroke="url(#mgrCrestGrad)" stroke-width="4"/>
+                        <circle cx="60" cy="60" r="47" fill="none" stroke="#99f6e4" stroke-width="1.5" stroke-dasharray="4 3"/>
+                        <!-- كتاب مفتوح -->
+                        <path d="M32 76 Q46 70 60 77 Q74 70 88 76 L88 50 Q74 44 60 51 Q46 44 32 50 Z" fill="#ffffff" stroke="#0f2942" stroke-width="2.5" stroke-linejoin="round"/>
+                        <line x1="60" y1="51" x2="60" y2="77" stroke="#0f766e" stroke-width="2.5"/>
+                        <!-- نخلة وشعار تعليمي علوي -->
+                        <path d="M60 44 L60 27" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M60 29 C50 22 41 25 38 31 C45 29 53 29 60 32 C67 29 75 29 82 31 C79 25 70 22 60 29 Z" fill="#0f766e"/>
+                        <path d="M60 26 C53 18 45 19 43 24 C49 23 55 24 60 27 C65 24 71 23 77 24 C75 19 67 18 60 26 Z" fill="#0f2942"/>
+                        <!-- قاعدة الشعار -->
+                        <rect x="42" y="84" width="36" height="6" rx="3" fill="#0f2942"/>
+                    </svg>
                 </div>
             </div>
             <div class="header-left-block">
@@ -2021,8 +2040,7 @@
     <!-- 1. الترويسة الرسمية الثلاثية المتناظرة -->
     <header class="official-header-card">
         <div class="official-header-grid">
-
-            <!-- اليمين: المملكة العربية السعودية وتحتها وزارة التعليم بالتوسيط الدقيق -->
+            <!-- اليمين: المملكة العربية السعودية وتحتها وزارة التعليم بالتوسيط التام -->
             <div class="header-right-block">
                 <div class="ksa-title">المملكة العربية السعودية</div>
                 <div class="moe-title">وزارة التعليم</div>
@@ -2030,14 +2048,28 @@
                 <div class="school-name-title" id="hdrSchoolName">اسم المدرسة (اضغط الإعدادات للتخصيص)</div>
             </div>
 
-            <!-- الوسط: مكان الشعار مع زر الإضافة والتغيير المباشر -->
+            <!-- الوسط: مكان الشعار الرسمي الثابت مع زر الإضافة والتغيير المباشر -->
             <div class="header-center-logo">
                 <input type="file" id="quickLogoInput" accept="image/*" onchange="handleLogoFile(event)" hidden>
-                <div id="logoDropZone" class="logo-upload-zone" onclick="document.getElementById('quickLogoInput').click()" title="اضغط لإضافة أو تغيير شعار المدرسة / الوزارة">
+                <div id="logoDropZone" class="logo-upload-zone has-logo" onclick="document.getElementById('quickLogoInput').click()" title="اضغط لتغيير الشعار بشعار المدرسة الخاص">
                     <img id="headerLogoImage" src="" alt="الشعار" style="display: none;">
                     <div id="logoPlaceholder" class="logo-placeholder-content">
-                        <i class="fa-solid fa-image"></i>
-                        <span>إضافة شعار</span>
+                        <svg viewBox="0 0 120 120" width="84" height="84" xmlns="http://www.w3.org/2000/svg" aria-label="الشعار الرسمي">
+                            <defs>
+                                <linearGradient id="mainCrestGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#0f2942"/>
+                                    <stop offset="100%" stop-color="#0f766e"/>
+                                </linearGradient>
+                            </defs>
+                            <circle cx="60" cy="60" r="55" fill="#f0fdfa" stroke="url(#mainCrestGrad)" stroke-width="4"/>
+                            <circle cx="60" cy="60" r="47" fill="none" stroke="#99f6e4" stroke-width="1.5" stroke-dasharray="4 3"/>
+                            <path d="M32 76 Q46 70 60 77 Q74 70 88 76 L88 50 Q74 44 60 51 Q46 44 32 50 Z" fill="#ffffff" stroke="#0f2942" stroke-width="2.5" stroke-linejoin="round"/>
+                            <line x1="60" y1="51" x2="60" y2="77" stroke="#0f766e" stroke-width="2.5"/>
+                            <path d="M60 44 L60 27" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M60 29 C50 22 41 25 38 31 C45 29 53 29 60 32 C67 29 75 29 82 31 C79 25 70 22 60 29 Z" fill="#0f766e"/>
+                            <path d="M60 26 C53 18 45 19 43 24 C49 23 55 24 60 27 C65 24 71 23 77 24 C75 19 67 18 60 26 Z" fill="#0f2942"/>
+                            <rect x="42" y="84" width="36" height="6" rx="3" fill="#0f2942"/>
+                        </svg>
                     </div>
                     <div class="logo-hover-overlay no-print">
                         <i class="fa-solid fa-camera"></i>
@@ -4543,22 +4575,27 @@
     }
 
     function syncSettingsToScreen() {
-        document.getElementById('hdrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
-        document.getElementById('hdrSchoolName').textContent = settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)';
-        document.getElementById('hdrStartTime').textContent = settings.officialStart;
-        document.getElementById('hdrEndTime').textContent = settings.officialEnd;
-        document.getElementById('badgeStart').textContent = settings.officialStart;
-        document.getElementById('badgeEnd').textContent = settings.officialEnd;
+        const setElText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
+
+        setElText('hdrEduDept', settings.eduDept || 'الإدارة العامة للتعليم');
+        setElText('hdrSchoolName', settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)');
+        setElText('hdrStartTime', settings.officialStart);
+        setElText('hdrEndTime', settings.officialEnd);
+        setElText('badgeStart', settings.officialStart);
+        setElText('badgeEnd', settings.officialEnd);
 
         const qHrs = Number(settings.dailyWorkHours) || 7;
-        document.getElementById('badgeDailyQuota').textContent = `${qHrs} ساعات`;
-        document.getElementById('ruleDailyHoursText').textContent = `${qHrs} ساعات / ${Math.round(qHrs * 60)} دقيقة`;
+        setElText('badgeDailyQuota', `${qHrs} ساعات`);
+        setElText('ruleDailyHoursText', `${qHrs} ساعات / ${Math.round(qHrs * 60)} دقيقة`);
         document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart);
         document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd);
 
-        document.getElementById('printRecorder').textContent = settings.recorderName || '........................................';
-        document.getElementById('printPrincipal').textContent = settings.principalName || '........................................';
-        document.getElementById('hdrDirCount').textContent = directoryPeople.length;
+        setElText('printRecorder', settings.recorderName || '........................................');
+        setElText('printPrincipal', settings.principalName || '........................................');
+        setElText('hdrDirCount', directoryPeople.length);
 
         const logoImg = document.getElementById('headerLogoImage');
         const logoPh = document.getElementById('logoPlaceholder');
@@ -4566,15 +4603,17 @@
         const btnRem = document.getElementById('btnRemoveLogo');
 
         if (settings.logoDataUrl) {
-            logoImg.src = settings.logoDataUrl;
-            logoImg.style.display = 'block';
-            logoPh.style.display = 'none';
-            dropZone.classList.add('has-logo');
+            if (logoImg) {
+                logoImg.src = settings.logoDataUrl;
+                logoImg.style.display = 'block';
+            }
+            if (logoPh) logoPh.style.display = 'none';
+            if (dropZone) dropZone.classList.add('has-logo');
             if (btnRem) btnRem.style.display = 'inline-flex';
         } else {
-            logoImg.style.display = 'none';
-            logoPh.style.display = 'flex';
-            dropZone.classList.remove('has-logo');
+            if (logoImg) logoImg.style.display = 'none';
+            if (logoPh) logoPh.style.display = 'flex';
+            if (dropZone) dropZone.classList.add('has-logo');
             if (btnRem) btnRem.style.display = 'none';
         }
     }
