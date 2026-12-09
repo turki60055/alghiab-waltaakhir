@@ -4,350 +4,3180 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام رصد الغياب والتأخير والاستئذان المدرسي</title>
+    <!-- خطوط عربية واضحة -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- مكتبة SheetJS للتعامل مع ملفات Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- مكتبة أيقونات FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        :root {
+            --primary: #0f2942;
+            --primary-mid: #1e40af;
+            --primary-accent: #2563eb;
+            --primary-soft: #eff6ff;
+            --teal: #0f766e;
+            --teal-soft: #f0fdfa;
+            --amber: #b45309;
+            --amber-soft: #fffbeb;
+            --red: #b91c1c;
+            --red-soft: #fef2f2;
+            --indigo: #4338ca;
+            --indigo-soft: #eef2ff;
+            --bg-page: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-dark: #0f172a;
+            --text-gray: #475569;
+            --border: #cbd5e1;
+            --border-light: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 8px 20px -4px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-dark);
+            line-height: 1.6;
+            font-weight: 600;
+            overflow-x: hidden;
+        }
+
+        /* الحاوية الرئيسية */
+        .app-wrapper {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 1.25rem 1rem 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* =========================================================
+           1. الترويسة الرسمية الثلاثية المتناظرة (شاشة + طباعة)
+           ========================================================= */
+        .official-header-card {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            border-top: 5px solid var(--primary);
+            box-shadow: var(--shadow-md);
+            padding: 1.25rem 1.75rem;
+        }
+
+        .official-header-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        /* العمود الأيمن: المملكة العربية السعودية وتحتها وزارة التعليم بالتوسيط التام */
+        .header-right-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            justify-self: start;
+            min-width: 240px;
+            line-height: 1.55;
+        }
+
+        .header-right-block .ksa-title {
+            font-size: 1.12rem;
+            font-weight: 900;
+            color: var(--primary);
+            letter-spacing: 0.2px;
+        }
+
+        .header-right-block .moe-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--teal);
+            margin-top: 1px;
+        }
+
+        .header-right-block .edu-dept-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-gray);
+            margin-top: 2px;
+        }
+
+        .header-right-block .school-name-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-top: 2px;
+            padding-top: 2px;
+            border-top: 1px dashed #cbd5e1;
+            width: 100%;
+        }
+
+        /* العمود الأوسط: الشعار التفاعلي */
+        .header-center-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .logo-upload-zone {
+            width: 112px;
+            height: 112px;
+            border-radius: 16px;
+            background: #f8fafc;
+            border: 2px dashed #94a3b8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.25s ease;
+            padding: 6px;
+        }
+
+        .logo-upload-zone.has-logo {
+            background: transparent;
+            border: 2px solid transparent;
+        }
+
+        .logo-upload-zone:hover {
+            border-color: var(--primary-accent);
+            background: var(--primary-soft);
+            transform: translateY(-2px);
+        }
+
+        .logo-upload-zone img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .logo-placeholder-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-gray);
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .logo-placeholder-content i {
+            font-size: 1.75rem;
+            color: var(--primary-accent);
+        }
+
+        .logo-hover-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 41, 66, 0.78);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .logo-upload-zone:hover .logo-hover-overlay {
+            opacity: 1;
+        }
+
+        /* العمود الأيسر: عنوان البرنامج، التاريخ، والأزرار السريعة */
+        .header-left-block {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-self: end;
+            text-align: left;
+            gap: 0.5rem;
+        }
+
+        .system-badge-title {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .system-meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            font-size: 0.82rem;
+            color: var(--text-gray);
+        }
+
+        .meta-chip {
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .header-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: 0.2rem;
+        }
+
+        /* =========================================================
+           2. شريط المزامنة المباشرة مع Excel
+           ========================================================= */
+        .excel-sync-panel {
+            background: linear-gradient(to left, #ffffff, #f0fdfa);
+            border: 1.5px solid #99f6e4;
+            border-right: 5px solid var(--teal);
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.35rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .excel-status-side {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .excel-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #ccfbf1;
+            color: var(--teal);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            flex-shrink: 0;
+        }
+
+        .excel-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .excel-title-row h2 {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--teal);
+        }
+
+        .sync-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.2rem 0.7rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .sync-pill.off {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .sync-pill.on {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .sync-pill .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .excel-desc {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-top: 2px;
+        }
+
+        .excel-actions-side {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
+
+        /* =========================================================
+           3. بطاقات الإحصائيات (KPI Cards)
+           ========================================================= */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 1.15rem 1.25rem;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .kpi-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.45rem;
+            flex-shrink: 0;
+        }
+
+        .kpi-total .kpi-icon { background: var(--primary-soft); color: var(--primary-accent); }
+        .kpi-delay .kpi-icon { background: var(--amber-soft); color: var(--amber); }
+        .kpi-absence .kpi-icon { background: var(--red-soft); color: var(--red); }
+        .kpi-perm .kpi-icon { background: var(--indigo-soft); color: var(--indigo); }
+
+        .kpi-body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .kpi-label {
+            font-size: 0.86rem;
+            color: var(--text-gray);
+            font-weight: 700;
+        }
+
+        .kpi-number {
+            font-size: 1.7rem;
+            font-weight: 900;
+            line-height: 1.2;
+            color: var(--text-dark);
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-gray);
+            margin-top: 2px;
+        }
+
+        /* =========================================================
+           4. البطاقات العامة ونموذج الإدخال الذكي
+           ========================================================= */
+        .section-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            padding: 1.4rem 1.5rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding-bottom: 0.9rem;
+            margin-bottom: 1.2rem;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .section-title {
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .official-hours-pill {
+            background: var(--primary-soft);
+            color: var(--primary-mid);
+            border: 1px solid #bfdbfe;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .entry-form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.1rem;
+            align-items: start;
+        }
+
+        .field-box {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .field-span-2 {
+            grid-column: span 2;
+        }
+
+        .field-span-4 {
+            grid-column: 1 / -1;
+        }
+
+        .field-box label {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-dark);
+        }
+
+        .req-star {
+            color: var(--red);
+        }
+
+        input[type="text"],
+        input[type="date"],
+        input[type="time"],
+        select {
+            width: 100%;
+            height: 44px;
+            padding: 0 0.85rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            background: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        .field-hint {
+            font-size: 0.77rem;
+            color: var(--text-gray);
+        }
+
+        .dual-date-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* =========================================================
+           مكون البحث والاختيار الذكي للأسماء (Smart Autocomplete)
+           ========================================================= */
+        .smart-name-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .smart-input-box {
+            position: relative;
+            flex: 1;
+        }
+
+        .smart-input-box input {
+            padding-left: 2.3rem;
+        }
+
+        .smart-clear-btn {
+            position: absolute;
+            left: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #e2e8f0;
+            border: none;
+            color: var(--text-gray);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .smart-clear-btn:hover {
+            background: #cbd5e1;
+            color: var(--text-dark);
+        }
+
+        .btn-directory-trigger {
+            height: 44px;
+            padding: 0 0.75rem;
+            background: var(--primary-soft);
+            border: 1.5px solid #93c5fd;
+            color: var(--primary-mid);
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .btn-directory-trigger:hover {
+            background: var(--primary-accent);
+            color: #ffffff;
+            border-color: var(--primary-accent);
+        }
+
+        .smart-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            left: 0;
+            background: #ffffff;
+            border: 1.5px solid #93c5fd;
+            border-radius: 12px;
+            box-shadow: 0 15px 30px -5px rgba(15, 23, 42, 0.18);
+            max-height: 290px;
+            overflow-y: auto;
+            z-index: 300;
+        }
+
+        .smart-dropdown.open {
+            display: block;
+        }
+
+        .dropdown-tabs-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.45rem 0.75rem;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-light);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .dropdown-filter-pills {
+            display: flex;
+            gap: 0.35rem;
+        }
+
+        .d-pill {
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-gray);
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .d-pill.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .dropdown-item {
+            padding: 0.6rem 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.15s;
+        }
+
+        .dropdown-item:hover,
+        .dropdown-item.highlighted {
+            background: var(--primary-soft);
+        }
+
+        .dropdown-item-main {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+
+        .dropdown-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .dropdown-avatar.staff {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .dropdown-avatar.student {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .dropdown-name {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text-dark);
+        }
+
+        .dropdown-role-badge {
+            font-size: 0.76rem;
+            font-weight: 800;
+            padding: 0.18rem 0.6rem;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: var(--text-gray);
+            white-space: nowrap;
+        }
+
+        .dropdown-empty {
+            padding: 1.2rem;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-gray);
+        }
+
+        /* =========================================================
+           تنسيقات نافذة دليل الأسماء (الموظفين والطلاب)
+           ========================================================= */
+        .dir-tabs {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .dir-tab-btn {
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: #f8fafc;
+            color: var(--text-gray);
+            font-size: 0.85rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s;
+        }
+
+        .dir-tab-btn.active {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .dir-pane {
+            display: none;
+        }
+
+        .dir-pane.active {
+            display: block;
+        }
+
+        textarea.bulk-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 0.75rem;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        textarea.bulk-textarea:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        }
+
+        .dir-list-box {
+            max-height: 270px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-top: 0.85rem;
+        }
+
+        .cat-badge {
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+        }
+
+        .cat-موظف { background: #dbeafe; color: #1e40af; }
+        .cat-طالب { background: #d1fae5; color: #065f46; }
+
+        .hijri-badge {
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.8rem;
+            background: var(--primary-soft);
+            border: 1.5px solid #bfdbfe;
+            border-radius: var(--radius-md);
+            color: var(--primary-mid);
+            font-size: 0.86rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        /* صندوق الاحتساب التلقائي للساعات والدقائق */
+        .auto-duration-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            border: 1.5px solid #93c5fd;
+            border-radius: 12px;
+            padding: 0.65rem 0.95rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .auto-duration-card label {
+            font-size: 0.82rem;
+            color: var(--primary-mid);
+        }
+
+        .duration-counters {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+
+        .time-unit-box {
+            background: var(--primary);
+            color: #ffffff;
+            padding: 0.25rem 0.7rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.3rem;
+        }
+
+        .time-unit-box strong {
+            font-size: 1.25rem;
+            font-weight: 900;
+            line-height: 1.1;
+        }
+
+        .time-unit-box span {
+            font-size: 0.76rem;
+            opacity: 0.9;
+        }
+
+        .colon-sep {
+            font-weight: 900;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        .total-mins-note {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--text-gray);
+        }
+
+        .form-footer-actions {
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        /* =========================================================
+           5. الأزرار الموحدة
+           ========================================================= */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            height: 40px;
+            padding: 0 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            font-weight: 800;
+            cursor: pointer;
+            border: 1.5px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-lg {
+            height: 46px;
+            padding: 0 1.6rem;
+            font-size: 0.98rem;
+        }
+
+        .btn-sm {
+            height: 34px;
+            padding: 0 0.75rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-accent);
+            color: #ffffff;
+        }
+        .btn-primary:hover { background: var(--primary-mid); }
+
+        .btn-dark {
+            background: var(--primary);
+            color: #ffffff;
+        }
+        .btn-dark:hover { background: #1e293b; }
+
+        .btn-teal {
+            background: var(--teal);
+            color: #ffffff;
+        }
+        .btn-teal:hover { background: #115e59; }
+
+        .btn-outline {
+            background: #ffffff;
+            border-color: var(--border);
+            color: var(--text-dark);
+        }
+        .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+
+        .btn-danger-soft {
+            background: var(--red-soft);
+            border-color: #fecaca;
+            color: var(--red);
+        }
+        .btn-danger-soft:hover { background: #fee2e2; }
+
+        .btn-indigo-soft {
+            background: var(--indigo-soft);
+            border-color: #c7d2fe;
+            color: var(--indigo);
+        }
+        .btn-indigo-soft:hover { background: #e0e7ff; }
+
+        /* =========================================================
+           6. شريط الفلترة والبحث وجدول السجلات
+           ========================================================= */
+        .filter-bar-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 1fr 1fr auto;
+            gap: 0.85rem;
+            align-items: end;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 0.88rem;
+        }
+
+        thead th {
+            background: var(--primary);
+            color: #ffffff;
+            padding: 0.8rem 0.6rem;
+            font-weight: 800;
+            white-space: nowrap;
+            border-left: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        tbody td {
+            padding: 0.7rem 0.6rem;
+            border-bottom: 1px solid var(--border-light);
+            border-left: 1px solid var(--border-light);
+            vertical-align: middle;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        tbody tr:hover {
+            background-color: #eff6ff;
+        }
+
+        .badge-type {
+            display: inline-block;
+            padding: 0.22rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        .badge-تأخير { background: #fef3c7; color: #b45309; }
+        .badge-غياب { background: #fee2e2; color: #b91c1c; }
+        .badge-استئذان { background: #e0e7ff; color: #4338ca; }
+
+        .row-actions {
+            display: flex;
+            justify-content: center;
+            gap: 0.4rem;
+        }
+
+        .action-icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+            transition: transform 0.15s ease;
+        }
+
+        .action-icon-btn:hover { transform: scale(1.08); }
+        .action-icon-btn.edit { background: #dbeafe; color: #1d4ed8; }
+        .action-icon-btn.del { background: #fee2e2; color: #dc2626; }
+
+        .empty-placeholder {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-gray);
+        }
+
+        .empty-placeholder i {
+            font-size: 2.8rem;
+            color: #94a3b8;
+            margin-bottom: 0.6rem;
+        }
+
+        /* =========================================================
+           7. نافذة الإعدادات المنبثقة (Modal)
+           ========================================================= */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-dialog {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 680px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            animation: modalPop 0.22s ease;
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-top {
+            background: var(--primary);
+            color: #ffffff;
+            padding: 1rem 1.4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-top h3 {
+            font-size: 1.08rem;
+            font-weight: 800;
+        }
+
+        .modal-close {
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: #ffffff;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .modal-content-body {
+            padding: 1.4rem;
+            max-height: 75vh;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .modal-bottom {
+            padding: 1rem 1.4rem;
+            background: #f8fafc;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        /* إشعارات Toast */
+        .toast-stack {
+            position: fixed;
+            bottom: 1.25rem;
+            left: 1.25rem;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast-item {
+            background: var(--primary);
+            color: #ffffff;
+            padding: 0.8rem 1.2rem;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            border-right: 5px solid #38bdf8;
+        }
+
+        .toast-item.success { border-right-color: #10b981; }
+        .toast-item.error { border-right-color: #ef4444; }
+
+        /* تذييل الطباعة المخفي على الشاشة */
+        .print-signatures-footer {
+            display: none;
+        }
+
+        /* =========================================================
+           8. تنسيق الطباعة الرسمية A4 بالعرض (Landscape)
+           ========================================================= */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .app-wrapper {
+                max-width: 100% !important;
+                padding: 0 !important;
+                gap: 6mm !important;
+            }
+
+            .official-header-card {
+                box-shadow: none !important;
+                border: none !important;
+                border-bottom: 2px solid #000000 !important;
+                border-radius: 0 !important;
+                padding: 0 0 5mm 0 !important;
+            }
+
+            .official-header-grid {
+                grid-template-columns: 1fr auto 1fr !important;
+            }
+
+            .logo-upload-zone {
+                border: none !important;
+                background: transparent !important;
+                width: 95px !important;
+                height: 95px !important;
+            }
+
+            .logo-upload-zone:not(.has-logo),
+            .logo-hover-overlay {
+                display: none !important;
+            }
+
+            .header-left-block {
+                align-items: flex-end !important;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 6px !important;
+            }
+
+            .kpi-card {
+                border: 1px solid #000000 !important;
+                box-shadow: none !important;
+                padding: 6px 10px !important;
+                border-radius: 6px !important;
+            }
+
+            .kpi-icon {
+                display: none !important;
+            }
+
+            .section-card {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+
+            .table-container {
+                border: 1px solid #000000 !important;
+                border-radius: 0 !important;
+            }
+
+            thead th {
+                background: #e2e8f0 !important;
+                color: #000000 !important;
+                border: 1px solid #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            tbody td {
+                border: 1px solid #000000 !important;
+                padding: 5px !important;
+            }
+
+            tr {
+                page-break-inside: avoid;
+            }
+
+            .print-signatures-footer {
+                display: flex !important;
+                justify-content: space-around;
+                margin-top: 10mm;
+                page-break-inside: avoid;
+            }
+
+            .sig-column {
+                text-align: center;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                font-weight: 800;
+            }
+
+            .sig-column .sig-dots {
+                margin-top: 8mm;
+            }
+        }
+
+        /* =========================================================
+           9. التجاوب مع الشاشات المتوسطة والجوال
+           ========================================================= */
+        @media (max-width: 1100px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .entry-form-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .filter-bar-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .official-header-grid {
+                grid-template-columns: 1fr;
+                text-align: center;
+                gap: 1rem;
+            }
+            .header-right-block {
+                justify-self: center;
+            }
+            .header-left-block {
+                justify-self: center;
+                align-items: center;
+                text-align: center;
+            }
+            .system-meta-row,
+            .header-toolbar {
+                justify-content: center;
+            }
+            .kpi-grid,
+            .entry-form-grid,
+            .filter-bar-grid,
+            .modal-content-body {
+                grid-template-columns: 1fr;
+            }
+            .field-span-2 {
+                grid-column: span 1;
+            }
+            .dual-date-wrapper {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
 </head>
 <body>
 
-    <header class="app-header no-print">
-        <div class="header-container">
-            <div class="brand-info">
-                <div class="brand-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                <div>
-                    <h1 id="uiSchoolName">نظام رصد الغياب والتأخير والاستئذان</h1>
-                    <p id="uiSubTitle">الإدارة المدرسية • السجل الذكي للمتابعة اليومية والتقارير</p>
+<div class="app-wrapper">
+
+    <!-- 1. الترويسة الرسمية الثلاثية المتناظرة -->
+    <header class="official-header-card">
+        <div class="official-header-grid">
+
+            <!-- اليمين: المملكة العربية السعودية وتحتها وزارة التعليم بالتوسيط الدقيق -->
+            <div class="header-right-block">
+                <div class="ksa-title">المملكة العربية السعودية</div>
+                <div class="moe-title">وزارة التعليم</div>
+                <div class="edu-dept-title" id="hdrEduDept">الإدارة العامة للتعليم</div>
+                <div class="school-name-title" id="hdrSchoolName">اسم المدرسة (اضغط الإعدادات للتخصيص)</div>
+            </div>
+
+            <!-- الوسط: مكان الشعار مع زر الإضافة والتغيير المباشر -->
+            <div class="header-center-logo">
+                <input type="file" id="quickLogoInput" accept="image/*" onchange="handleLogoFile(event)" hidden>
+                <div id="logoDropZone" class="logo-upload-zone" onclick="document.getElementById('quickLogoInput').click()" title="اضغط لإضافة أو تغيير شعار المدرسة / الوزارة">
+                    <img id="headerLogoImage" src="" alt="الشعار" style="display: none;">
+                    <div id="logoPlaceholder" class="logo-placeholder-content">
+                        <i class="fa-solid fa-image"></i>
+                        <span>إضافة شعار</span>
+                    </div>
+                    <div class="logo-hover-overlay no-print">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>تغيير الشعار</span>
+                    </div>
                 </div>
             </div>
-            <div class="header-actions">
-                <div id="excelSyncBadge" class="sync-badge disconnected" title="حالة الربط المباشر مع ملف Excel">
-                    <span class="dot"></span>
-                    <span id="syncStatusText">غير مرتبط بملف Excel</span>
+
+            <!-- اليسار: عنوان البرنامج، التواريخ، وأزرار التحكم السريعة -->
+            <div class="header-left-block">
+                <div class="system-badge-title">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>سجل متابعة الغياب والتأخير والاستئذان</span>
                 </div>
-                <button class="btn btn-outline" onclick="openSettingsModal()" title="إعدادات الدوام والبيانات">
-                    <i class="fa-solid fa-gear"></i> <span>الإعدادات</span>
-                </button>
-                <button class="btn btn-primary" onclick="printReport()">
-                    <i class="fa-solid fa-print"></i> <span>طباعة التقرير</span>
-                </button>
+                <div class="system-meta-row">
+                    <span class="meta-chip"><i class="fa-regular fa-calendar"></i> <span id="hdrLiveDate">--/--/---- هـ</span></span>
+                    <span class="meta-chip"><i class="fa-regular fa-clock"></i> الدوام: <strong id="hdrStartTime">07:00</strong> - <strong id="hdrEndTime">13:30</strong></span>
+                </div>
+                <div class="header-toolbar no-print">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openDirectoryModal()" title="إدارة واستيراد قوائم الموظفين والطلاب">
+                        <i class="fa-solid fa-address-book"></i> دليل الأسماء (<span id="hdrDirCount">0</span>)
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openSettingsModal()">
+                        <i class="fa-solid fa-gear"></i> الإعدادات
+                    </button>
+                    <button type="button" class="btn btn-dark btn-sm" onclick="printOfficialReport()">
+                        <i class="fa-solid fa-print"></i> طباعة التقرير
+                    </button>
+                </div>
             </div>
+
         </div>
     </header>
 
-    <div class="print-header only-print">
-        <div class="print-header-right">
-            <div>المملكة العربية السعودية</div>
-            <div>وزارة التعليم</div>
-            <div id="printEduDept">الإدارة العامة للتعليم</div>
-            <div id="printSchoolName">المدرسة: ........................................</div>
+    <!-- 2. شريط الربط والمزامنة الفورية مع ملف Excel -->
+    <section class="excel-sync-panel no-print">
+        <div class="excel-status-side">
+            <div class="excel-icon-box">
+                <i class="fa-solid fa-file-excel"></i>
+            </div>
+            <div>
+                <div class="excel-title-row">
+                    <h2>المزامنة الفورية مع ملف Excel (.xlsx)</h2>
+                    <span id="excelSyncPill" class="sync-pill off">
+                        <span class="pulse-dot"></span>
+                        <span id="excelSyncLabel">غير مرتبط بملف</span>
+                    </span>
+                </div>
+                <p class="excel-desc" id="excelSyncDesc">اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.</p>
+            </div>
         </div>
-        <div class="print-header-center">
-            <img id="printLogoImg" src="" alt="شعار المدرسة" style="display: none;">
-            <div id="printDefaultEmblem" class="print-emblem"><i class="fa-solid fa-school"></i></div>
-            <h2>سجل متابعة الغياب والتأخير والاستئذان</h2>
-            <p id="printReportPeriod">الفترة: جميع السجلات المسجلة</p>
+        <div class="excel-actions-side">
+            <button type="button" id="btnLinkExistingExcel" class="btn btn-teal" onclick="linkExistingExcelFile()">
+                <i class="fa-solid fa-folder-open"></i> ربط ملف Excel موجود
+            </button>
+            <button type="button" id="btnLinkNewExcel" class="btn btn-primary" onclick="linkNewExcelFile()">
+                <i class="fa-solid fa-file-circle-plus"></i> إنشاء وربط ملف جديد
+            </button>
+            <button type="button" id="btnUnlinkExcel" class="btn btn-danger-soft" onclick="unlinkExcelFile()" style="display: none;">
+                <i class="fa-solid fa-link-slash"></i> فك الارتباط
+            </button>
+            <button type="button" class="btn btn-dark" onclick="exportStandaloneExcel()">
+                <i class="fa-solid fa-file-export"></i> تصدير Excel
+            </button>
+            <label class="btn btn-indigo-soft" style="cursor: pointer;">
+                <i class="fa-solid fa-file-import"></i> استعادة من Excel
+                <input type="file" id="restoreExcelFile" accept=".xlsx, .xls" onchange="restoreFromExcelFile(event)" hidden>
+            </label>
         </div>
-        <div class="print-header-left">
-            <div>تاريخ الطباعة: <span id="printDateStr"></span></div>
-            <div>بداية الدوام الرسمي: <span id="printOfficialStart">07:00</span></div>
-            <div>نهاية الدوام الرسمي: <span id="printOfficialEnd">13:30</span></div>
+    </section>
+
+    <!-- 3. بطاقات المؤشرات الإحصائية -->
+    <section class="kpi-grid">
+        <div class="kpi-card kpi-total">
+            <div class="kpi-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+            <div class="kpi-body">
+                <span class="kpi-label">إجمالي الحالات المرصودة</span>
+                <strong class="kpi-number" id="kpiTotal">0</strong>
+                <span class="kpi-sub">جميع الحركات المسجلة</span>
+            </div>
         </div>
-    </div>
-
-    <main class="main-container">
-        <section class="excel-control-bar no-print">
-            <div class="excel-info">
-                <i class="fa-solid fa-file-excel excel-icon"></i>
-                <div>
-                    <h3>المزامنة المباشرة مع ملف Excel (.xlsx)</h3>
-                    <p id="excelFileInfoText">اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.</p>
-                </div>
+        <div class="kpi-card kpi-delay">
+            <div class="kpi-icon"><i class="fa-solid fa-user-clock"></i></div>
+            <div class="kpi-body">
+                <span class="kpi-label">حالات التأخير الصباحي</span>
+                <strong class="kpi-number" id="kpiDelayCount">0</strong>
+                <span class="kpi-sub" id="kpiDelayDuration">0 ساعة و 0 دقيقة</span>
             </div>
-            <div class="excel-buttons">
-                <button id="btnLinkExcel" class="btn btn-success" onclick="linkNewOrExistingExcel()">
-                    <i class="fa-solid fa-link"></i> ربط ملف Excel جديد/موجود
-                </button>
-                <button id="btnUnlinkExcel" class="btn btn-danger-outline" onclick="unlinkExcelFile()" style="display: none;">
-                    <i class="fa-solid fa-link-slash"></i> فك الارتباط
-                </button>
-                <button class="btn btn-secondary" onclick="exportToExcelStandalone()">
-                    <i class="fa-solid fa-download"></i> تصدير Excel مستقل
-                </button>
-                <label class="btn btn-info-outline file-upload-btn">
-                    <i class="fa-solid fa-upload"></i> استعادة من Excel
-                    <input type="file" id="restoreExcelInput" accept=".xlsx, .xls" onchange="restoreFromExcel(event)" hidden>
-                </label>
+        </div>
+        <div class="kpi-card kpi-absence">
+            <div class="kpi-icon"><i class="fa-solid fa-user-xmark"></i></div>
+            <div class="kpi-body">
+                <span class="kpi-label">حالات الغياب الكامل</span>
+                <strong class="kpi-number" id="kpiAbsenceCount">0</strong>
+                <span class="kpi-sub" id="kpiAbsenceDetails">بعذر: 0 | بدون عذر: 0</span>
             </div>
-        </section>
-
-        <section class="stats-grid">
-            <div class="stat-card stat-total">
-                <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
-                <div class="stat-details">
-                    <span class="stat-label">إجمالي الحالات</span>
-                    <strong class="stat-value" id="statTotalRecords">0</strong>
-                </div>
+        </div>
+        <div class="kpi-card kpi-perm">
+            <div class="kpi-icon"><i class="fa-solid fa-door-open"></i></div>
+            <div class="kpi-body">
+                <span class="kpi-label">حالات الاستئذان</span>
+                <strong class="kpi-number" id="kpiPermCount">0</strong>
+                <span class="kpi-sub" id="kpiPermDuration">0 ساعة و 0 دقيقة</span>
             </div>
-            <div class="stat-card stat-delay">
-                <div class="stat-icon"><i class="fa-solid fa-user-clock"></i></div>
-                <div class="stat-details">
-                    <span class="stat-label">حالات التأخير</span>
-                    <strong class="stat-value" id="statDelayCount">0</strong>
-                    <small id="statTotalDelayDuration">0 ساعة و 0 دقيقة</small>
-                </div>
-            </div>
-            <div class="stat-card stat-absence">
-                <div class="stat-icon"><i class="fa-solid fa-user-xmark"></i></div>
-                <div class="stat-details">
-                    <span class="stat-label">حالات الغياب</span>
-                    <strong class="stat-value" id="statAbsenceCount">0</strong>
-                    <small id="statAbsenceSplit">بعذر: 0 | بدون عذر: 0</small>
-                </div>
-            </div>
-            <div class="stat-card stat-permission">
-                <div class="stat-icon"><i class="fa-solid fa-door-open"></i></div>
-                <div class="stat-details">
-                    <span class="stat-label">حالات الاستئذان</span>
-                    <strong class="stat-value" id="statPermissionCount">0</strong>
-                    <small id="statTotalPermissionDuration">0 ساعة و 0 دقيقة</small>
-                </div>
-            </div>
-        </section>
+        </div>
+    </section>
 
-        <section class="card form-section no-print">
-            <div class="card-header">
-                <h2><i class="fa-solid fa-pen-to-square"></i> تسجيل حركة جديدة (تأخير / غياب / استئذان)</h2>
-                <span class="badge-time">بداية الدوام المعتمدة: <strong id="formOfficialStartBadge">07:00</strong> | نهاية الدوام: <strong id="formOfficialEndBadge">13:30</strong></span>
-            </div>
-            <form id="recordForm" onsubmit="handleRecordSubmit(event)">
-                <input type="hidden" id="editRecordId" value="">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="personName">اسم الموظف / الطالب <span class="req">*</span></label>
-                        <input type="text" id="personName" list="savedNamesList" placeholder="اكتب الاسم الرباعي أو اختر..." required>
-                        <datalist id="savedNamesList"></datalist>
-                    </div>
+    <!-- 4. نموذج تسجيل الحركة الذكي -->
+    <section class="section-card no-print">
+        <div class="section-header">
+            <h2 class="section-title"><i class="fa-solid fa-pen-to-square"></i> تسجيل حركة جديدة (تأخير / غياب / استئذان)</h2>
+            <span class="official-hours-pill">وقت الدوام المعتمد: <strong id="badgeStart">07:00</strong> إلى <strong id="badgeEnd">13:30</strong></span>
+        </div>
 
-                    <div class="form-group">
-                        <label for="personRole">الصفة / الوظيفة / الصف</label>
-                        <input type="text" id="personRole" placeholder="مثال: معلم / إداري / الصف الثالث">
-                    </div>
+        <form id="attendanceForm" onsubmit="submitAttendanceRecord(event)" autocomplete="off">
+            <input type="hidden" id="editingId" value="">
 
-                    <div class="form-group">
-                        <label for="recordType">نوع الحركة <span class="req">*</span></label>
-                        <select id="recordType" onchange="onRecordTypeChange()" required>
-                            <option value="تأخير">تأخير صباحي</option>
-                            <option value="غياب">غياب كامل</option>
-                            <option value="استئذان">استئذان أثناء الدوام</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="recordDate">التاريخ (ميلادي / هجري تلقائي) <span class="req">*</span></label>
-                        <div class="date-dual-box">
-                            <input type="date" id="recordDate" onchange="updateHijriPreview()" required>
-                            <span id="hijriDatePreview" class="hijri-tag">--/--/---- هـ</span>
-                        </div>
-                    </div>
-
-                    <div class="form-group" id="actualArrivalGroup">
-                        <label for="actualArrivalTime">وقت الحضور الفعلي <span class="req">*</span></label>
-                        <input type="time" id="actualArrivalTime" onchange="calculateAutoDurations()">
-                        <small class="hint">يُقارن تلقائياً بوقت بداية الدوام (<span class="ref-start">07:00</span>)</small>
-                    </div>
-
-                    <div class="form-group" id="permissionOutGroup" style="display: none;">
-                        <label for="permissionOutTime">وقت الخروج للاستئذان <span class="req">*</span></label>
-                        <input type="time" id="permissionOutTime" onchange="calculateAutoDurations()">
-                    </div>
-
-                    <div class="form-group" id="permissionReturnGroup" style="display: none;">
-                        <label for="permissionReturnTime">وقت العودة (أو نهاية الدوام)</label>
-                        <input type="time" id="permissionReturnTime" onchange="calculateAutoDurations()">
-                        <small class="hint">اتركه فارغاً ليُحتسب حتى نهاية الدوام (<span class="ref-end">13:30</span>)</small>
-                    </div>
-
-                    <div class="form-group auto-calc-box">
-                        <label id="calcResultLabel">مدة التأخير المحتسبة تلقائياً</label>
-                        <div class="calc-display">
-                            <div class="calc-unit">
-                                <span id="calcHours">0</span>
-                                <small>ساعة</small>
-                            </div>
-                            <span class="calc-sep">:</span>
-                            <div class="calc-unit">
-                                <span id="calcMinutes">0</span>
-                                <small>دقيقة</small>
-                            </div>
-                            <div class="calc-total-mins">
-                                (<span id="calcTotalMinutes">0</span> دقيقة إجمالاً)
+            <div class="entry-form-grid">
+                <div class="field-box field-span-2">
+                    <label for="inputName">اسم الموظف / الطالب (ابحث أو اختر من الدليل) <span class="req-star">*</span></label>
+                    <div class="smart-name-wrapper" id="smartNameContainer">
+                        <div class="smart-input-box">
+                            <input type="text" id="inputName" placeholder="ابدأ بكتابة الاسم أو انقر للاختيار السريع..."
+                                   onfocus="openSmartDropdown()" oninput="onSmartNameInput()" onkeydown="handleSmartKeydown(event)" required>
+                            <button type="button" id="btnClearName" class="smart-clear-btn" onclick="clearSelectedName()" title="مسح الاسم">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                            <!-- القائمة المنسدلة الذكية للاختيار السريع -->
+                            <div id="smartDropdown" class="smart-dropdown">
+                                <div class="dropdown-tabs-bar">
+                                    <div class="dropdown-filter-pills">
+                                        <button type="button" class="d-pill active" onclick="setDropdownCategory('الكل', this)">الكل</button>
+                                        <button type="button" class="d-pill" onclick="setDropdownCategory('موظف', this)">الموظفون</button>
+                                        <button type="button" class="d-pill" onclick="setDropdownCategory('طالب', this)">الطلاب</button>
+                                    </div>
+                                    <span style="font-size: 0.74rem; color: var(--text-gray);" id="dropdownMatchCount">0 اسم</span>
+                                </div>
+                                <div id="smartDropdownList"></div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="excuseStatus">حالة العذر</label>
-                        <select id="excuseStatus">
-                            <option value="بدون عذر">بدون عذر</option>
-                            <option value="بعذر مقبول">بعذر مقبول</option>
-                            <option value="عذر طبي">عذر طبي</option>
-                            <option value="مهمة رسمية">مهمة رسمية</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group form-group-wide">
-                        <label for="recordNotes">ملاحظات إضافية</label>
-                        <input type="text" id="recordNotes" placeholder="أدخل أي تفاصيل أو مبررات إضافية...">
+                        <button type="button" class="btn-directory-trigger" onclick="openDirectoryModal()" title="إضافة أو استيراد قوائم الأسماء">
+                            <i class="fa-solid fa-users-gear"></i> الدليل
+                        </button>
                     </div>
                 </div>
 
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary btn-lg" id="btnSubmitForm">
-                        <i class="fa-solid fa-plus-circle"></i> حفظ وتسجيل الحركة
-                    </button>
-                    <button type="button" class="btn btn-outline" id="btnCancelEdit" onclick="resetForm()" style="display: none;">
-                        <i class="fa-solid fa-xmark"></i> إلغاء التعديل
-                    </button>
+                <div class="field-box">
+                    <label for="inputRole">الصفة / الوظيفة / الصف</label>
+                    <input type="text" id="inputRole" placeholder="تُعبأ تلقائياً عند اختيار الاسم...">
                 </div>
-            </form>
-        </section>
 
-        <section class="card filter-section no-print">
-            <div class="filter-grid">
-                <div class="filter-item">
-                    <label><i class="fa-solid fa-magnifying-glass"></i> بحث بالاسم أو الملاحظات</label>
-                    <input type="text" id="searchInput" oninput="renderTable()" placeholder="ابحث هنا...">
-                </div>
-                <div class="filter-item">
-                    <label><i class="fa-solid fa-filter"></i> تصفية حسب النوع</label>
-                    <select id="filterType" onchange="renderTable()">
-                        <option value="الكل">جميع الحالات</option>
-                        <option value="تأخير">التأخير فقط</option>
-                        <option value="غياب">الغياب فقط</option>
-                        <option value="استئذان">الاستئذان فقط</option>
+                <div class="field-box">
+                    <label for="inputType">نوع الحركة <span class="req-star">*</span></label>
+                    <select id="inputType" onchange="handleMovementTypeChange()" required>
+                        <option value="تأخير">تأخير صباحي</option>
+                        <option value="غياب">غياب كامل</option>
+                        <option value="استئذان">استئذان أثناء الدوام</option>
                     </select>
                 </div>
-                <div class="filter-item">
-                    <label><i class="fa-solid fa-calendar-day"></i> من تاريخ</label>
-                    <input type="date" id="filterDateFrom" onchange="renderTable()">
+
+                <div class="field-box">
+                    <label for="inputDate">التاريخ (ميلادي / هجري تلقائي) <span class="req-star">*</span></label>
+                    <div class="dual-date-wrapper">
+                        <input type="date" id="inputDate" onchange="refreshHijriTag()" required>
+                        <span id="hijriTag" class="hijri-badge">--/--/---- هـ</span>
+                    </div>
                 </div>
-                <div class="filter-item">
-                    <label><i class="fa-solid fa-calendar-day"></i> إلى تاريخ</label>
-                    <input type="date" id="filterDateTo" onchange="renderTable()">
+
+                <!-- حقل وقت الحضور الفعلي (للتأخير) -->
+                <div class="field-box" id="groupArrivalTime">
+                    <label for="inputArrivalTime">وقت الحضور الفعلي <span class="req-star">*</span></label>
+                    <input type="time" id="inputArrivalTime" onchange="recalculateDuration()">
+                    <span class="field-hint">يُحتسب الفرق تلقائياً من بداية الدوام (<span class="txt-start">07:00</span>)</span>
                 </div>
-                <div class="filter-item filter-actions">
-                    <button class="btn btn-outline" onclick="clearFilters()">
-                        <i class="fa-solid fa-rotate-right"></i> إعادة ضبط الفلتر
+
+                <!-- حقلا وقت الاستئذان (للاستئذان) -->
+                <div class="field-box" id="groupPermOut" style="display: none;">
+                    <label for="inputPermOut">وقت الخروج للاستئذان <span class="req-star">*</span></label>
+                    <input type="time" id="inputPermOut" onchange="recalculateDuration()">
+                </div>
+
+                <div class="field-box" id="groupPermReturn" style="display: none;">
+                    <label for="inputPermReturn">وقت العودة (أو نهاية الدوام)</label>
+                    <input type="time" id="inputPermReturn" onchange="recalculateDuration()">
+                    <span class="field-hint">اتركه فارغاً ليُحتسب حتى نهاية الدوام (<span class="txt-end">13:30</span>)</span>
+                </div>
+
+                <!-- صندوق النتيجة التلقائية (الساعات والدقائق) -->
+                <div class="auto-duration-card">
+                    <label id="durationLabel">مدة التأخير المحتسبة تلقائياً</label>
+                    <div class="duration-counters">
+                        <div class="time-unit-box">
+                            <strong id="dispHours">0</strong>
+                            <span>ساعة</span>
+                        </div>
+                        <span class="colon-sep">:</span>
+                        <div class="time-unit-box">
+                            <strong id="dispMinutes">0</strong>
+                            <span>دقيقة</span>
+                        </div>
+                        <span class="total-mins-note">(<span id="dispTotalMins">0</span> د)</span>
+                    </div>
+                </div>
+
+                <!-- حالة العذر -->
+                <div class="field-box">
+                    <label for="inputExcuse">حالة العذر</label>
+                    <select id="inputExcuse">
+                        <option value="بدون عذر">بدون عذر</option>
+                        <option value="بعذر مقبول">بعذر مقبول</option>
+                        <option value="عذر طبي">عذر طبي</option>
+                        <option value="مهمة رسمية">مهمة رسمية</option>
+                    </select>
+                </div>
+
+                <!-- ملاحظات -->
+                <div class="field-box field-span-2">
+                    <label for="inputNotes">ملاحظات إضافية</label>
+                    <input type="text" id="inputNotes" placeholder="أدخل أي تفاصيل أو مبررات إضافية...">
+                </div>
+            </div>
+
+            <div class="form-footer-actions">
+                <button type="submit" class="btn btn-primary btn-lg" id="btnSaveRecord">
+                    <i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة
+                </button>
+                <button type="button" class="btn btn-outline" id="btnCancelEdit" onclick="resetEntryForm()" style="display: none;">
+                    <i class="fa-solid fa-xmark"></i> إلغاء التعديل
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- 5. شريط الفلترة وجدول السجلات -->
+    <section class="section-card">
+        <div class="section-header no-print">
+            <h2 class="section-title"><i class="fa-solid fa-table-list"></i> سجل المتابعة التفصيلي (<span id="rowsCountBadge">0</span>)</h2>
+            <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmClearAll()">
+                <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
+            </button>
+        </div>
+
+        <div class="filter-bar-grid no-print" style="margin-bottom: 1.1rem;">
+            <div class="field-box">
+                <label><i class="fa-solid fa-magnifying-glass"></i> بحث بالاسم أو الصفة أو الملاحظات</label>
+                <input type="text" id="filterSearch" oninput="renderRecordsTable()" placeholder="اكتب للبحث الفوري...">
+            </div>
+            <div class="field-box">
+                <label><i class="fa-solid fa-filter"></i> تصفية حسب النوع</label>
+                <select id="filterType" onchange="renderRecordsTable()">
+                    <option value="الكل">جميع الحالات</option>
+                    <option value="تأخير">التأخير فقط</option>
+                    <option value="غياب">الغياب فقط</option>
+                    <option value="استئذان">الاستئذان فقط</option>
+                </select>
+            </div>
+            <div class="field-box">
+                <label><i class="fa-solid fa-calendar-day"></i> من تاريخ</label>
+                <input type="date" id="filterFrom" onchange="renderRecordsTable()">
+            </div>
+            <div class="field-box">
+                <label><i class="fa-solid fa-calendar-day"></i> إلى تاريخ</label>
+                <input type="date" id="filterTo" onchange="renderRecordsTable()">
+            </div>
+            <button type="button" class="btn btn-outline" onclick="resetFilters()">
+                <i class="fa-solid fa-rotate-right"></i> إعادة ضبط
+            </button>
+        </div>
+
+        <div class="table-container">
+            <table id="attendanceTable">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>الاسم</th>
+                        <th>الصفة / الصف</th>
+                        <th>نوع الحركة</th>
+                        <th>التاريخ الهجري</th>
+                        <th>التاريخ الميلادي</th>
+                        <th>الوقت الفعلي</th>
+                        <th>الساعات</th>
+                        <th>الدقائق</th>
+                        <th>الإجمالي</th>
+                        <th>حالة العذر</th>
+                        <th>ملاحظات</th>
+                        <th class="no-print">إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <div id="emptyStateBox" class="empty-placeholder" style="display: none;">
+            <i class="fa-regular fa-folder-open"></i>
+            <p>لا توجد سجلات مطابقة للعرض حالياً.</p>
+        </div>
+    </section>
+
+    <!-- تذييل التوقيعات للطباعة الرسمية -->
+    <footer class="print-signatures-footer">
+        <div class="sig-column">
+            <span>الموظف المختص بالرصد</span>
+            <span id="printRecorder">........................................</span>
+            <span class="sig-dots">التوقيع: ..................................</span>
+        </div>
+        <div class="sig-column">
+            <span>يعتمد / مدير المدرسة</span>
+            <span id="printPrincipal">........................................</span>
+            <span class="sig-dots">التوقيع والختم: ...........................</span>
+        </div>
+    </footer>
+
+</div>
+
+<!-- نافذة دليل الأسماء (الموظفين والطلاب) -->
+<div id="directoryModal" class="modal-backdrop no-print">
+    <div class="modal-dialog" style="max-width: 780px;">
+        <div class="modal-top">
+            <h3><i class="fa-solid fa-address-book"></i> دليل الأسماء الذكي (الموظفين والطلاب)</h3>
+            <button type="button" class="modal-close" onclick="closeDirectoryModal()">&times;</button>
+        </div>
+        <div style="padding: 1.25rem 1.4rem; max-height: 80vh; overflow-y: auto;">
+            <p style="font-size: 0.85rem; color: var(--text-gray); margin-bottom: 0.9rem;">
+                أضف أسماء الموظفين ووظائفهم أو أسماء الطلاب وفصولهم مرة واحدة هنا، وعند تسجيل أي حركة يكفي كتابة أول حرفين أو النقر لاختيار الاسم وتعبئة بياناته تلقائياً.
+            </p>
+
+            <!-- تبويبات طرق الإضافة -->
+            <div class="dir-tabs">
+                <button type="button" class="dir-tab-btn active" onclick="switchDirTab('paneExcel', this)">
+                    <i class="fa-solid fa-file-excel"></i> استيراد من Excel
+                </button>
+                <button type="button" class="dir-tab-btn" onclick="switchDirTab('paneBulk', this)">
+                    <i class="fa-solid fa-paste"></i> اللصق السريع المتعدد
+                </button>
+                <button type="button" class="dir-tab-btn" onclick="switchDirTab('paneSingle', this)">
+                    <i class="fa-solid fa-user-plus"></i> إضافة فردية
+                </button>
+            </div>
+
+            <!-- التبويب 1: استيراد من Excel -->
+            <div id="paneExcel" class="dir-pane active">
+                <div style="background: #f0fdfa; border: 1.5px dashed #0f766e; border-radius: 12px; padding: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                    <div>
+                        <strong style="color: var(--teal); font-size: 0.95rem;">استيراد قائمة أسماء جاهزة من ملف Excel (.xlsx / .xls)</strong>
+                        <p style="font-size: 0.8rem; color: var(--text-gray); margin-top: 2px;">
+                            يجب أن يحتوي الملف على عمود <strong>(الاسم)</strong> وعمود <strong>(الصفة / الصف)</strong> وعمود <strong>(التصنيف: موظف أو طالب)</strong>.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="downloadDirectoryTemplate()">
+                            <i class="fa-solid fa-download"></i> تحميل نموذج Excel جاهز
+                        </button>
+                        <label class="btn btn-teal btn-sm" style="cursor: pointer;">
+                            <i class="fa-solid fa-file-import"></i> اختيار ملف Excel للاستيراد
+                            <input type="file" id="importDirExcelInput" accept=".xlsx, .xls, .csv" onchange="importDirectoryFromExcel(event)" hidden>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- التبويب 2: اللصق السريع المتعدد -->
+            <div id="paneBulk" class="dir-pane">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.6rem;">
+                    <div class="field-box">
+                        <label>التصنيف الافتراضي للأسماء الملصقة</label>
+                        <select id="bulkCategory">
+                            <option value="موظف">موظف (معلم / إداري)</option>
+                            <option value="طالب">طالب</option>
+                        </select>
+                    </div>
+                    <div class="field-box">
+                        <label>الصفة / الفصل الموحد (في حال عدم كتابتها بجانب الاسم)</label>
+                        <input type="text" id="bulkDefaultRole" placeholder="مثال: معلم أو الصف الأول ثانوي">
+                    </div>
+                </div>
+                <textarea id="bulkNamesInput" class="bulk-textarea" placeholder="الصق الأسماء هنا (كل اسم في سطر) — يمكنك كتابة الصفة بعد شرطة (-) أو لصق الأسماء فقط، مثال:
+أحمد محمد السالم - معلم
+خالد عبدالله القحطاني - إداري
+سعد ناصر الشهراني - الصف الثالث متوسط"></textarea>
+                <div style="margin-top: 0.6rem; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="processBulkPasteNames()">
+                        <i class="fa-solid fa-bolt"></i> إضافة القائمة دفعة واحدة
                     </button>
                 </div>
             </div>
-        </section>
 
-        <section class="card table-section">
-            <div class="card-header no-print">
-                <h2><i class="fa-solid fa-table-list"></i> سجل المتابعة التفصيلي (<span id="visibleRowsCount">0</span>)</h2>
-                <button class="btn btn-danger-outline btn-sm" onclick="clearAllRecords()">
-                    <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
-                </button>
-            </div>
-            <div class="table-responsive">
-                <table id="recordsTable">
-                    <thead>
-                        <tr>
-                            <th>م</th>
-                            <th>الاسم</th>
-                            <th>الصفة / الصف</th>
-                            <th>نوع الحركة</th>
-                            <th>التاريخ الهجري</th>
-                            <th>التاريخ الميلادي</th>
-                            <th>الوقت الفعلي</th>
-                            <th>الساعات</th>
-                            <th>الدقائق</th>
-                            <th>إجمالي الدقائق</th>
-                            <th>حالة العذر</th>
-                            <th>ملاحظات</th>
-                            <th class="no-print">إجراءات</th>
-                        </tr>
-                    </thead>
-                    <tbody id="recordsTableBody"></tbody>
-                </table>
-            </div>
-            <div id="emptyStateBox" class="empty-state" style="display: none;">
-                <i class="fa-regular fa-folder-open"></i>
-                <p>لا توجد سجلات مطابقة للعرض حالياً.</p>
-            </div>
-        </section>
-
-        <div class="print-footer only-print">
-            <div class="sign-box">
-                <span>الموظف المختص بالرصد</span>
-                <strong id="printRecorderName">....................................</strong>
-                <div class="sign-line">التوقيع: ..........................</div>
-            </div>
-            <div class="sign-box">
-                <span>يعتمد / مدير المدرسة</span>
-                <strong id="printPrincipalName">....................................</strong>
-                <div class="sign-line">التوقيع والختم: ...................</div>
-            </div>
-        </div>
-    </main>
-
-    <div id="settingsModal" class="modal no-print">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3><i class="fa-solid fa-sliders"></i> إعدادات الدوام الرسمي وبيانات المدرسة</h3>
-                <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="settings-grid">
-                    <div class="form-group">
-                        <label>وقت بداية الدوام الرسمي <span class="req">*</span></label>
-                        <input type="time" id="setOfficialStart" value="07:00">
+            <!-- التبويب 3: الإضافة الفردية -->
+            <div id="paneSingle" class="dir-pane">
+                <div style="display: grid; grid-template-columns: 2fr 1.5fr 1fr auto; gap: 0.65rem; align-items: end;">
+                    <div class="field-box">
+                        <label>الاسم الكامل <span class="req-star">*</span></label>
+                        <input type="text" id="singleDirName" placeholder="الاسم الرباعي...">
                     </div>
-                    <div class="form-group">
-                        <label>وقت نهاية الدوام الرسمي <span class="req">*</span></label>
-                        <input type="time" id="setOfficialEnd" value="13:30">
+                    <div class="field-box">
+                        <label>الصفة / الوظيفة / الصف</label>
+                        <input type="text" id="singleDirRole" placeholder="مثال: معلم / ثالث أ">
                     </div>
-                    <div class="form-group">
-                        <label>اسم المدرسة / الجهة</label>
-                        <input type="text" id="setSchoolName" placeholder="مثال: مدرسة المغيرة بن شعبة المتوسطة والثانوية">
+                    <div class="field-box">
+                        <label>التصنيف</label>
+                        <select id="singleDirCat">
+                            <option value="موظف">موظف</option>
+                            <option value="طالب">طالب</option>
+                        </select>
                     </div>
-                    <div class="form-group">
-                        <label>الإدارة التعليمية</label>
-                        <input type="text" id="setEduDept" placeholder="مثال: الإدارة العامة للتعليم بمنطقة نجران">
-                    </div>
-                    <div class="form-group">
-                        <label>اسم الموظف المختص بالرصد</label>
-                        <input type="text" id="setRecorderName" placeholder="اسم الموظف الإداري">
-                    </div>
-                    <div class="form-group">
-                        <label>اسم مدير / مديرة المدرسة</label>
-                        <input type="text" id="setPrincipalName" placeholder="اسم مدير المدرسة">
-                    </div>
-                    <div class="form-group form-group-wide">
-                        <label>شعار المدرسة للطباعة (اختياري)</label>
-                        <input type="file" id="setLogoInput" accept="image/*" onchange="handleLogoUpload(event)">
-                        <div id="logoPreviewContainer" style="margin-top: 8px; display: none;">
-                            <img id="settingsLogoPreview" src="" alt="معاينة الشعار" style="max-height: 60px; border-radius: 6px;">
-                            <button type="button" class="btn btn-sm btn-danger-outline" onclick="removeLogo()">إزالة الشعار</button>
-                        </div>
-                    </div>
+                    <button type="button" class="btn btn-primary" onclick="addSingleDirectoryItem()">
+                        <i class="fa-solid fa-plus"></i> إضافة
+                    </button>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button class="btn btn-primary" onclick="saveSettings()">
-                    <i class="fa-solid fa-check"></i> حفظ الإعدادات
-                </button>
-                <button class="btn btn-outline" onclick="closeSettingsModal()">إغلاق</button>
+
+            <!-- شريط البحث والإدارة داخل الدليل -->
+            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 2px solid #f1f5f9;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem;">
+                    <div style="display: flex; gap: 0.5rem; align-items: center; flex: 1; min-width: 220px;">
+                        <input type="text" id="dirSearchInput" oninput="renderDirectoryList()" placeholder="بحث داخل الدليل..." style="height: 36px; font-size: 0.85rem;">
+                        <select id="dirFilterCat" onchange="renderDirectoryList()" style="height: 36px; width: 130px; font-size: 0.85rem;">
+                            <option value="الكل">الكل</option>
+                            <option value="موظف">الموظفون</option>
+                            <option value="طالب">الطلاب</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 0.45rem;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="exportDirectoryToExcel()">
+                            <i class="fa-solid fa-file-export"></i> تصدير الدليل Excel
+                        </button>
+                        <button type="button" class="btn btn-danger-soft btn-sm" onclick="clearEntireDirectory()">
+                            <i class="fa-solid fa-trash"></i> مسح الدليل
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dir-list-box">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 45px;">م</th>
+                                <th>الاسم</th>
+                                <th>الصفة / الصف</th>
+                                <th style="width: 90px;">التصنيف</th>
+                                <th style="width: 110px;">اختيار / حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dirTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
+        <div class="modal-bottom">
+            <button type="button" class="btn btn-outline" onclick="closeDirectoryModal()">إغلاق</button>
+        </div>
     </div>
+</div>
 
-    <div id="toastContainer" class="toast-container no-print"></div>
+<!-- نافذة الإعدادات -->
+<div id="settingsModal" class="modal-backdrop no-print">
+    <div class="modal-dialog">
+        <div class="modal-top">
+            <h3><i class="fa-solid fa-sliders"></i> إعدادات الدوام الرسمي وبيانات المدرسة</h3>
+            <button type="button" class="modal-close" onclick="closeSettingsModal()">&times;</button>
+        </div>
+        <div class="modal-content-body">
+            <div class="field-box">
+                <label>وقت بداية الدوام الرسمي <span class="req-star">*</span></label>
+                <input type="time" id="cfgStart" value="07:00">
+            </div>
+            <div class="field-box">
+                <label>وقت نهاية الدوام الرسمي <span class="req-star">*</span></label>
+                <input type="time" id="cfgEnd" value="13:30">
+            </div>
+            <div class="field-box">
+                <label>الإدارة التعليمية</label>
+                <input type="text" id="cfgEduDept" placeholder="مثال: الإدارة العامة للتعليم بمنطقة نجران">
+            </div>
+            <div class="field-box">
+                <label>اسم المدرسة / الجهة</label>
+                <input type="text" id="cfgSchoolName" placeholder="مثال: مدرسة المغيرة بن شعبة المتوسطة والثانوية">
+            </div>
+            <div class="field-box">
+                <label>اسم الموظف المختص بالرصد</label>
+                <input type="text" id="cfgRecorder" placeholder="اسم الموظف الإداري">
+            </div>
+            <div class="field-box">
+                <label>اسم مدير / مديرة المدرسة</label>
+                <input type="text" id="cfgPrincipal" placeholder="اسم مدير المدرسة">
+            </div>
+            <div class="field-box field-span-2">
+                <label>شعار المدرسة أو الوزارة (يظهر في الترويسة والطباعة)</label>
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('quickLogoInput').click()">
+                        <i class="fa-solid fa-upload"></i> اختيار صورة الشعار
+                    </button>
+                    <button type="button" id="btnRemoveLogo" class="btn btn-danger-soft" onclick="clearSchoolLogo()" style="display: none;">
+                        <i class="fa-solid fa-trash"></i> إزالة الشعار
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="modal-bottom">
+            <button type="button" class="btn btn-primary" onclick="saveSettingsModal()">
+                <i class="fa-solid fa-check"></i> حفظ الإعدادات
+            </button>
+            <button type="button" class="btn btn-outline" onclick="closeSettingsModal()">إغلاق</button>
+        </div>
+    </div>
+</div>
 
-    <script src="js/app.js"></script>
+<!-- نافذة تأكيد مخصصة (بديل confirm) -->
+<div id="confirmModal" class="modal-backdrop no-print">
+    <div class="modal-dialog" style="max-width: 440px;">
+        <div class="modal-top">
+            <h3 id="confirmModalTitle"><i class="fa-solid fa-circle-question"></i> تأكيد الإجراء</h3>
+            <button type="button" class="modal-close" onclick="resolveCustomConfirm(false)">&times;</button>
+        </div>
+        <div style="padding: 1.4rem; font-size: 0.96rem; line-height: 1.7;" id="confirmModalMessage"></div>
+        <div class="modal-bottom">
+            <button type="button" class="btn btn-primary" id="confirmModalYesBtn" onclick="resolveCustomConfirm(true)">موافق</button>
+            <button type="button" class="btn btn-outline" id="confirmModalNoBtn" onclick="resolveCustomConfirm(false)">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<!-- حاوية الإشعارات -->
+<div id="toastStack" class="toast-stack no-print"></div>
+
+<script>
+    const RECORDS_KEY = 'school_attendance_records_v2';
+    const SETTINGS_KEY = 'school_attendance_settings_v2';
+    const DIRECTORY_KEY = 'school_attendance_directory_v1';
+
+    let records = [];
+    let directoryPeople = [];
+    let dropdownCategoryFilter = 'الكل';
+    let dropdownHighlightIdx = -1;
+    let settings = {
+        officialStart: '07:00',
+        officialEnd: '13:30',
+        eduDept: 'الإدارة العامة للتعليم',
+        schoolName: '',
+        recorderName: '',
+        principalName: '',
+        logoDataUrl: ''
+    };
+
+    let excelFileHandle = null;
+    let excelFileName = '';
+    let isAutoDownloadSyncMode = false;
+    let confirmResolver = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadFromStorage();
+        initDefaultDates();
+        syncSettingsToUI();
+        handleMovementTypeChange();
+        renderRecordsTable();
+        refreshKPIs();
+        refreshDatalist();
+
+        /* إغلاق القائمة المنسدلة للأسماء عند النقر خارجها */
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('smartNameContainer');
+            if (container && !container.contains(e.target)) {
+                closeSmartDropdown();
+            }
+        });
+    });
+
+    /* نافذة تأكيد مخصصة بدون استخدام window.confirm */
+    function askConfirmation(message, title = 'تأكيد الإجراء', yesLabel = 'موافق', noLabel = 'إلغاء') {
+        return new Promise((resolve) => {
+            confirmResolver = resolve;
+            document.getElementById('confirmModalTitle').innerHTML = `<i class="fa-solid fa-circle-question"></i> ${title}`;
+            document.getElementById('confirmModalMessage').innerHTML = message;
+            document.getElementById('confirmModalYesBtn').textContent = yesLabel;
+            document.getElementById('confirmModalNoBtn').textContent = noLabel;
+            document.getElementById('confirmModal').classList.add('open');
+        });
+    }
+
+    function resolveCustomConfirm(result) {
+        document.getElementById('confirmModal').classList.remove('open');
+        if (confirmResolver) {
+            confirmResolver(result);
+            confirmResolver = null;
+        }
+    }
+
+    function initDefaultDates() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+
+        document.getElementById('inputDate').value = todayStr;
+        refreshHijriTag();
+        document.getElementById('hdrLiveDate').textContent = `${toHijriNumeric(todayStr)} (${todayStr})`;
+
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('inputArrivalTime').value = `${hh}:${min}`;
+        document.getElementById('inputPermOut').value = `${hh}:${min}`;
+    }
+
+    /* تحويل التاريخ الميلادي إلى هجري رقمي بصيغة YYYY/MM/DD هـ */
+    function toHijriNumeric(gregStr) {
+        if (!gregStr) return '--/--/---- هـ';
+        try {
+            const [y, m, d] = gregStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d, 12, 0, 0);
+            const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            }).formatToParts(dateObj);
+            const day = parts.find(p => p.type === 'day')?.value || '01';
+            const month = parts.find(p => p.type === 'month')?.value || '01';
+            const year = parts.find(p => p.type === 'year')?.value || '1447';
+            return `${year}/${month}/${day} هـ`;
+        } catch (err) {
+            return gregStr;
+        }
+    }
+
+    function refreshHijriTag() {
+        const val = document.getElementById('inputDate').value;
+        document.getElementById('hijriTag').textContent = toHijriNumeric(val);
+    }
+
+    function parseTimeMinutes(tStr) {
+        if (!tStr || !tStr.includes(':')) return null;
+        const [h, m] = tStr.split(':').map(Number);
+        return h * 60 + m;
+    }
+
+    /* تبديل الحقول حسب نوع الحركة (تأخير / غياب / استئذان) */
+    function handleMovementTypeChange() {
+        const type = document.getElementById('inputType').value;
+        const grpArrival = document.getElementById('groupArrivalTime');
+        const grpPermOut = document.getElementById('groupPermOut');
+        const grpPermRet = document.getElementById('groupPermReturn');
+        const durLabel = document.getElementById('durationLabel');
+
+        if (type === 'تأخير') {
+            grpArrival.style.display = 'flex';
+            grpPermOut.style.display = 'none';
+            grpPermRet.style.display = 'none';
+            durLabel.textContent = 'مدة التأخير المحتسبة تلقائياً';
+        } else if (type === 'غياب') {
+            grpArrival.style.display = 'none';
+            grpPermOut.style.display = 'none';
+            grpPermRet.style.display = 'none';
+            durLabel.textContent = 'ساعات ودقائق الغياب (يوم كامل تلقائياً)';
+        } else if (type === 'استئذان') {
+            grpArrival.style.display = 'none';
+            grpPermOut.style.display = 'flex';
+            grpPermRet.style.display = 'flex';
+            durLabel.textContent = 'مدة الاستئذان المحتسبة تلقائياً';
+        }
+        recalculateDuration();
+    }
+
+    /* الحساب التلقائي للساعات والدقائق */
+    function recalculateDuration() {
+        const type = document.getElementById('inputType').value;
+        const startMins = parseTimeMinutes(settings.officialStart) ?? 420;
+        const endMins = parseTimeMinutes(settings.officialEnd) ?? 810;
+        let totalMins = 0;
+
+        if (type === 'تأخير') {
+            const arrMins = parseTimeMinutes(document.getElementById('inputArrivalTime').value);
+            if (arrMins !== null && arrMins > startMins) {
+                totalMins = arrMins - startMins;
+            }
+        } else if (type === 'غياب') {
+            totalMins = Math.max(0, endMins - startMins);
+        } else if (type === 'استئذان') {
+            const outMins = parseTimeMinutes(document.getElementById('inputPermOut').value);
+            const retVal = document.getElementById('inputPermReturn').value;
+            const retMins = retVal ? parseTimeMinutes(retVal) : endMins;
+            if (outMins !== null && retMins !== null && retMins > outMins) {
+                totalMins = retMins - outMins;
+            }
+        }
+
+        const hours = Math.floor(totalMins / 60);
+        const minutes = totalMins % 60;
+
+        document.getElementById('dispHours').textContent = hours;
+        document.getElementById('dispMinutes').textContent = minutes;
+        document.getElementById('dispTotalMins').textContent = totalMins;
+
+        return { hours, minutes, totalMins };
+    }
+
+    /* تحديد تصنيف السجل (موظف أو طالب) من السجل أو الدليل أو الصفة */
+    function resolveRecordCategory(r) {
+        if (r.category === 'طالب' || r.category === 'موظف') return r.category;
+        const found = directoryPeople.find(p => p.name.trim() === (r.name || '').trim());
+        if (found && (found.category === 'طالب' || found.category === 'موظف')) {
+            return found.category;
+        }
+        const roleTxt = String(r.role || '');
+        if (roleTxt.includes('طالب') || roleTxt.includes('صف') || roleTxt.includes('الصف') || roleTxt.includes('فصل')) {
+            return 'طالب';
+        }
+        return 'موظف';
+    }
+
+    /* حفظ أو تعديل سجل */
+    async function submitAttendanceRecord(e) {
+        e.preventDefault();
+
+        const editId = document.getElementById('editingId').value;
+        const name = document.getElementById('inputName').value.trim();
+        const role = document.getElementById('inputRole').value.trim() || '-';
+        const type = document.getElementById('inputType').value;
+        const gregDate = document.getElementById('inputDate').value;
+        const hijriDate = toHijriNumeric(gregDate);
+        const excuse = document.getElementById('inputExcuse').value;
+        const notes = document.getElementById('inputNotes').value.trim();
+
+        const { hours, minutes, totalMins } = recalculateDuration();
+
+        let actualTimeText = '-';
+        let rawArrival = '';
+        let rawPermOut = '';
+        let rawPermRet = '';
+
+        if (type === 'تأخير') {
+            rawArrival = document.getElementById('inputArrivalTime').value;
+            actualTimeText = `حضور: ${rawArrival || '--:--'}`;
+        } else if (type === 'غياب') {
+            actualTimeText = `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`;
+        } else if (type === 'استئذان') {
+            rawPermOut = document.getElementById('inputPermOut').value;
+            rawPermRet = document.getElementById('inputPermReturn').value;
+            actualTimeText = `خروج: ${rawPermOut || '--:--'} | عودة: ${rawPermRet || settings.officialEnd}`;
+        }
+
+        /* حفظ الاسم الجديد تلقائياً في الدليل وتحديد تصنيفه */
+        autoSavePersonToDirectory(name, role);
+        const category = resolveRecordCategory({ name, role });
+
+        const entry = {
+            id: editId ? Number(editId) : Date.now(),
+            name,
+            role,
+            category,
+            type,
+            gregDate,
+            hijriDate,
+            actualTimeText,
+            rawArrival,
+            rawPermOut,
+            rawPermRet,
+            hours,
+            minutes,
+            totalMinutes: totalMins,
+            excuse,
+            notes
+        };
+
+        if (editId) {
+            const index = records.findIndex(r => r.id === Number(editId));
+            if (index !== -1) records[index] = entry;
+            notify('تم تحديث بيانات السجل بنجاح', 'success');
+        } else {
+            records.unshift(entry);
+            notify('تم تسجيل الحركة واحتساب المدة بنجاح', 'success');
+        }
+
+        persistRecords();
+        renderRecordsTable();
+        refreshKPIs();
+        refreshDatalist();
+        resetEntryForm();
+        await pushToLinkedExcel();
+    }
+
+    function resetEntryForm() {
+        document.getElementById('editingId').value = '';
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputRole').value = '';
+        document.getElementById('inputNotes').value = '';
+        document.getElementById('btnClearName').style.display = 'none';
+        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
+        document.getElementById('btnCancelEdit').style.display = 'none';
+        initDefaultDates();
+        handleMovementTypeChange();
+    }
+
+    function editRecordById(id) {
+        const item = records.find(r => r.id === id);
+        if (!item) return;
+
+        document.getElementById('editingId').value = item.id;
+        document.getElementById('inputName').value = item.name;
+        document.getElementById('btnClearName').style.display = 'flex';
+        document.getElementById('inputRole').value = item.role === '-' ? '' : item.role;
+        document.getElementById('inputType').value = item.type;
+        document.getElementById('inputDate').value = item.gregDate;
+        refreshHijriTag();
+
+        if (item.type === 'تأخير') {
+            document.getElementById('inputArrivalTime').value = item.rawArrival || '';
+        } else if (item.type === 'استئذان') {
+            document.getElementById('inputPermOut').value = item.rawPermOut || '';
+            document.getElementById('inputPermReturn').value = item.rawPermRet || '';
+        }
+
+        document.getElementById('inputExcuse').value = item.excuse;
+        document.getElementById('inputNotes').value = item.notes || '';
+
+        handleMovementTypeChange();
+        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات';
+        document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function deleteRecordById(id) {
+        const ok = await askConfirmation('هل أنت متأكد من حذف هذا السجل نهائياً؟', 'حذف سجل', 'نعم، احذف', 'إلغاء');
+        if (!ok) return;
+        records = records.filter(r => r.id !== id);
+        persistRecords();
+        renderRecordsTable();
+        refreshKPIs();
+        notify('تم حذف السجل بنجاح', 'success');
+        await pushToLinkedExcel();
+    }
+
+    async function confirmClearAll() {
+        if (records.length === 0) return;
+        const ok = await askConfirmation('سيتم مسح جميع السجلات المحفوظة في البرنامج. هل تريد المتابعة؟', 'تحذير مسح الكل', 'نعم، امسح الكل', 'تراجع');
+        if (!ok) return;
+        records = [];
+        persistRecords();
+        renderRecordsTable();
+        refreshKPIs();
+        notify('تم مسح جميع السجلات', 'success');
+        await pushToLinkedExcel();
+    }
+
+    /* عرض الجدول */
+    function renderRecordsTable() {
+        const tbody = document.getElementById('tableBody');
+        const emptyBox = document.getElementById('emptyStateBox');
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const fType = document.getElementById('filterType').value;
+        const fFrom = document.getElementById('filterFrom').value;
+        const fTo = document.getElementById('filterTo').value;
+
+        const filtered = records.filter(r => {
+            const matchQ = !q ||
+                r.name.toLowerCase().includes(q) ||
+                (r.role && r.role.toLowerCase().includes(q)) ||
+                (r.notes && r.notes.toLowerCase().includes(q));
+            const matchType = fType === 'الكل' || r.type === fType;
+            const matchFrom = !fFrom || r.gregDate >= fFrom;
+            const matchTo = !fTo || r.gregDate <= fTo;
+            return matchQ && matchType && matchFrom && matchTo;
+        });
+
+        document.getElementById('rowsCountBadge').textContent = filtered.length;
+        tbody.innerHTML = '';
+
+        if (filtered.length === 0) {
+            emptyBox.style.display = 'block';
+            return;
+        }
+        emptyBox.style.display = 'none';
+
+        filtered.forEach((r, i) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${i + 1}</td>
+                <td style="font-weight: 800; text-align: right;">${safeHtml(r.name)}</td>
+                <td>${safeHtml(r.role)}</td>
+                <td><span class="badge-type badge-${r.type}">${r.type}</span></td>
+                <td>${r.hijriDate}</td>
+                <td>${r.gregDate}</td>
+                <td>${safeHtml(r.actualTimeText)}</td>
+                <td><strong>${r.hours}</strong></td>
+                <td><strong>${r.minutes}</strong></td>
+                <td>${r.totalMinutes} د</td>
+                <td>${safeHtml(r.excuse)}</td>
+                <td style="text-align: right;">${safeHtml(r.notes || '-')}</td>
+                <td class="no-print">
+                    <div class="row-actions">
+                        <button type="button" class="action-icon-btn edit" onclick="editRecordById(${r.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" class="action-icon-btn del" onclick="deleteRecordById(${r.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function resetFilters() {
+        document.getElementById('filterSearch').value = '';
+        document.getElementById('filterType').value = 'الكل';
+        document.getElementById('filterFrom').value = '';
+        document.getElementById('filterTo').value = '';
+        renderRecordsTable();
+    }
+
+    function refreshKPIs() {
+        document.getElementById('kpiTotal').textContent = records.length;
+
+        const delays = records.filter(r => r.type === 'تأخير');
+        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        document.getElementById('kpiDelayCount').textContent = delays.length;
+        document.getElementById('kpiDelayDuration').textContent = `${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة`;
+
+        const absences = records.filter(r => r.type === 'غياب');
+        const excused = absences.filter(r => r.excuse !== 'بدون عذر').length;
+        const unexcused = absences.filter(r => r.excuse === 'بدون عذر').length;
+        document.getElementById('kpiAbsenceCount').textContent = absences.length;
+        document.getElementById('kpiAbsenceDetails').textContent = `بعذر: ${excused} | بدون عذر: ${unexcused}`;
+
+        const perms = records.filter(r => r.type === 'استئذان');
+        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        document.getElementById('kpiPermCount').textContent = perms.length;
+        document.getElementById('kpiPermDuration').textContent = `${Math.floor(permMins / 60)} ساعة و ${permMins % 60} دقيقة`;
+    }
+
+    function refreshDatalist() {
+        document.getElementById('hdrDirCount').textContent = directoryPeople.length;
+    }
+
+    /* =========================================================
+       نظام البحث والاختيار الذكي للأسماء (Smart Autocomplete)
+       ========================================================= */
+    function getFilteredDirectoryForDropdown() {
+        const q = document.getElementById('inputName').value.trim().toLowerCase();
+        return directoryPeople.filter(p => {
+            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
+            const matchQuery = !q ||
+                p.name.toLowerCase().includes(q) ||
+                (p.role && p.role.toLowerCase().includes(q));
+            return matchCat && matchQuery;
+        });
+    }
+
+    function openSmartDropdown() {
+        dropdownHighlightIdx = -1;
+        renderSmartDropdown();
+        document.getElementById('smartDropdown').classList.add('open');
+    }
+
+    function closeSmartDropdown() {
+        document.getElementById('smartDropdown').classList.remove('open');
+        dropdownHighlightIdx = -1;
+    }
+
+    function onSmartNameInput() {
+        const val = document.getElementById('inputName').value;
+        document.getElementById('btnClearName').style.display = val ? 'flex' : 'none';
+        openSmartDropdown();
+    }
+
+    function clearSelectedName() {
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputRole').value = '';
+        document.getElementById('btnClearName').style.display = 'none';
+        document.getElementById('inputName').focus();
+        openSmartDropdown();
+    }
+
+    function setDropdownCategory(cat, btnEl) {
+        dropdownCategoryFilter = cat;
+        document.querySelectorAll('.d-pill').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        dropdownHighlightIdx = -1;
+        renderSmartDropdown();
+    }
+
+    function renderSmartDropdown() {
+        const listEl = document.getElementById('smartDropdownList');
+        const countEl = document.getElementById('dropdownMatchCount');
+        const matches = getFilteredDirectoryForDropdown();
+        countEl.textContent = `${matches.length} اسم`;
+
+        if (matches.length === 0) {
+            listEl.innerHTML = `
+                <div class="dropdown-empty">
+                    لا توجد أسماء مطابقة في الدليل. يمكنك كتابة الاسم مباشرة وسيُحفظ تلقائياً، أو
+                    <a href="javascript:void(0)" onclick="closeSmartDropdown(); openDirectoryModal();" style="color: var(--primary-accent); font-weight: 800;">استيراد قائمة أسماء من هنا</a>.
+                </div>`;
+            return;
+        }
+
+        listEl.innerHTML = matches.slice(0, 60).map((person, idx) => {
+            const isStudent = person.category === 'طالب';
+            const iconClass = isStudent ? 'fa-user-graduate' : 'fa-user-tie';
+            const avatarType = isStudent ? 'student' : 'staff';
+            const hlClass = idx === dropdownHighlightIdx ? 'highlighted' : '';
+            return `
+                <div class="dropdown-item ${hlClass}" onclick="selectPersonFromDropdown('${person.id}')">
+                    <div class="dropdown-item-main">
+                        <div class="dropdown-avatar ${avatarType}"><i class="fa-solid ${iconClass}"></i></div>
+                        <div>
+                            <div class="dropdown-name">${safeHtml(person.name)}</div>
+                        </div>
+                    </div>
+                    <span class="dropdown-role-badge">${safeHtml(person.role || person.category)}</span>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function selectPersonFromDropdown(personId) {
+        const person = directoryPeople.find(p => String(p.id) === String(personId));
+        if (!person) return;
+
+        document.getElementById('inputName').value = person.name;
+        document.getElementById('inputRole').value = person.role && person.role !== '-' ? person.role : '';
+        document.getElementById('btnClearName').style.display = 'flex';
+        closeSmartDropdown();
+    }
+
+    function handleSmartKeydown(e) {
+        const dropdown = document.getElementById('smartDropdown');
+        if (!dropdown.classList.contains('open')) return;
+
+        const matches = getFilteredDirectoryForDropdown().slice(0, 60);
+        if (matches.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            dropdownHighlightIdx = (dropdownHighlightIdx + 1) % matches.length;
+            renderSmartDropdown();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            dropdownHighlightIdx = (dropdownHighlightIdx - 1 + matches.length) % matches.length;
+            renderSmartDropdown();
+        } else if (e.key === 'Enter' && dropdownHighlightIdx >= 0) {
+            e.preventDefault();
+            selectPersonFromDropdown(matches[dropdownHighlightIdx].id);
+        } else if (e.key === 'Escape') {
+            closeSmartDropdown();
+        }
+    }
+
+    /* =========================================================
+       إدارة نافذة دليل الأسماء (استيراد Excel / لصق متعدد / فردي)
+       ========================================================= */
+    function openDirectoryModal() {
+        renderDirectoryList();
+        document.getElementById('directoryModal').classList.add('open');
+    }
+
+    function closeDirectoryModal() {
+        document.getElementById('directoryModal').classList.remove('open');
+    }
+
+    function switchDirTab(paneId, btnEl) {
+        document.querySelectorAll('.dir-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.dir-tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(paneId).classList.add('active');
+        if (btnEl) btnEl.classList.add('active');
+    }
+
+    function persistDirectory() {
+        localStorage.setItem(DIRECTORY_KEY, JSON.stringify(directoryPeople));
+        refreshDatalist();
+        renderDirectoryList();
+    }
+
+    function autoSavePersonToDirectory(name, role) {
+        if (!name) return;
+        const exists = directoryPeople.some(p => p.name.trim() === name.trim());
+        if (!exists) {
+            const isStudentRole = role && (role.includes('صف') || role.includes('الصف') || role.includes('فصل') || role.includes('طالب'));
+            directoryPeople.unshift({
+                id: 'dir_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: name.trim(),
+                role: role && role !== '-' ? role.trim() : '',
+                category: isStudentRole ? 'طالب' : 'موظف'
+            });
+            persistDirectory();
+        }
+    }
+
+    function addSingleDirectoryItem() {
+        const nameEl = document.getElementById('singleDirName');
+        const roleEl = document.getElementById('singleDirRole');
+        const catEl = document.getElementById('singleDirCat');
+
+        const name = nameEl.value.trim();
+        const role = roleEl.value.trim();
+        const category = catEl.value;
+
+        if (!name) {
+            notify('يرجى إدخال الاسم أولاً', 'error');
+            return;
+        }
+
+        const existing = directoryPeople.find(p => p.name === name);
+        if (existing) {
+            existing.role = role || existing.role;
+            existing.category = category;
+            notify('تم تحديث بيانات الاسم في الدليل', 'success');
+        } else {
+            directoryPeople.unshift({
+                id: 'dir_' + Date.now(),
+                name,
+                role,
+                category
+            });
+            notify('تمت إضافة الاسم إلى الدليل بنجاح', 'success');
+        }
+
+        nameEl.value = '';
+        roleEl.value = '';
+        persistDirectory();
+    }
+
+    function processBulkPasteNames() {
+        const rawText = document.getElementById('bulkNamesInput').value;
+        const defaultCat = document.getElementById('bulkCategory').value;
+        const defaultRole = document.getElementById('bulkDefaultRole').value.trim();
+
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+            notify('يرجى لصق قائمة الأسماء أولاً في المربع', 'error');
+            return;
+        }
+
+        let addedCount = 0;
+        lines.forEach((line, idx) => {
+            /* إزالة الترقيم في بداية السطر إن وجد مثل: 1- أو 1. */
+            const cleaned = line.replace(/^\d+[\-\.\)\s]+/, '').trim();
+            let name = cleaned;
+            let role = defaultRole;
+
+            if (cleaned.includes(' - ')) {
+                const parts = cleaned.split(' - ');
+                name = parts[0].trim();
+                role = parts.slice(1).join(' - ').trim() || defaultRole;
+            } else if (cleaned.includes('\t')) {
+                const parts = cleaned.split('\t');
+                name = parts[0].trim();
+                role = (parts[1] || '').trim() || defaultRole;
+            }
+
+            if (name) {
+                const existing = directoryPeople.find(p => p.name === name);
+                if (existing) {
+                    if (role) existing.role = role;
+                    existing.category = defaultCat;
+                } else {
+                    directoryPeople.unshift({
+                        id: 'dir_' + Date.now() + '_' + idx,
+                        name,
+                        role,
+                        category: defaultCat
+                    });
+                    addedCount++;
+                }
+            }
+        });
+
+        document.getElementById('bulkNamesInput').value = '';
+        persistDirectory();
+        notify(`تمت معالجة القائمة وإضافة (${addedCount}) اسم جديد للدليل`, 'success');
+    }
+
+    function downloadDirectoryTemplate() {
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+        const data = [
+            ['الاسم', 'الصفة / الصف', 'التصنيف'],
+            ['أحمد محمد عبدالله السالم', 'معلم رياضيات', 'موظف'],
+            ['خالد سعد ناصر القحطاني', 'إداري', 'موظف'],
+            ['عبدالرحمن فهد الشهري', 'الصف الثالث متوسط - أ', 'طالب'],
+            ['يوسف علي حسن العمري', 'الصف الأول ثانوي - ب', 'طالب']
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }];
+        ws['!views'] = [{ rightToLeft: true }];
+        XLSX.utils.book_append_sheet(wb, ws, 'دليل الأسماء');
+        XLSX.writeFile(wb, 'نموذج_دليل_الموظفين_والطلاب.xlsx');
+        notify('تم تنزيل نموذج Excel الجاهز للأسماء', 'success');
+    }
+
+    function importDirectoryFromExcel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, { type: 'array' });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                const rows = XLSX.utils.sheet_to_json(ws);
+
+                if (!rows || rows.length === 0) {
+                    notify('ملف Excel فارغ ولا يحتوي على بيانات', 'error');
+                    return;
+                }
+
+                let added = 0;
+                rows.forEach((row, idx) => {
+                    const name = String(
+                        row['الاسم'] || row['اسم الموظف'] || row['اسم الطالب'] || row['Name'] || Object.values(row)[0] || ''
+                    ).trim();
+                    if (!name || name === 'undefined') return;
+
+                    const role = String(
+                        row['الصفة / الصف'] || row['الصفة'] || row['الوظيفة'] || row['الصف'] || row['الفصل'] || ''
+                    ).trim();
+
+                    const rawCat = String(row['التصنيف'] || row['الفئة'] || '').trim();
+                    let category = 'موظف';
+                    if (rawCat.includes('طالب') || role.includes('صف') || role.includes('الصف') || role.includes('فصل')) {
+                        category = 'طالب';
+                    }
+
+                    const existing = directoryPeople.find(p => p.name === name);
+                    if (existing) {
+                        if (role) existing.role = role;
+                        existing.category = category;
+                    } else {
+                        directoryPeople.unshift({
+                            id: 'dir_' + Date.now() + '_' + idx,
+                            name,
+                            role,
+                            category
+                        });
+                        added++;
+                    }
+                });
+
+                persistDirectory();
+                notify(`تم استيراد (${added}) اسم جديد من Excel بنجاح`, 'success');
+            } catch (err) {
+                notify('تعذر قراءة ملف Excel. تأكد من سلامة الأعمدة.', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function exportDirectoryToExcel() {
+        if (directoryPeople.length === 0) {
+            notify('دليل الأسماء فارغ حالياً', 'error');
+            return;
+        }
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+        const headers = ['الاسم', 'الصفة / الصف', 'التصنيف'];
+        const rows = directoryPeople.map(p => [p.name, p.role || '', p.category]);
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }];
+        ws['!views'] = [{ rightToLeft: true }];
+        XLSX.utils.book_append_sheet(wb, ws, 'دليل الأسماء');
+        XLSX.writeFile(wb, 'دليل_الموظفين_والطلاب_المصدر.xlsx');
+        notify('تم تصدير دليل الأسماء إلى Excel', 'success');
+    }
+
+    function renderDirectoryList() {
+        const tbody = document.getElementById('dirTableBody');
+        const q = (document.getElementById('dirSearchInput').value || '').trim().toLowerCase();
+        const cat = document.getElementById('dirFilterCat').value;
+
+        const list = directoryPeople.filter(p => {
+            const matchCat = cat === 'الكل' || p.category === cat;
+            const matchQ = !q || p.name.toLowerCase().includes(q) || (p.role && p.role.toLowerCase().includes(q));
+            return matchCat && matchQ;
+        });
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 1.5rem; color: var(--text-gray);">لا توجد أسماء مسجلة في الدليل حتى الآن.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = list.map((p, idx) => `
+            <tr>
+                <td>${idx + 1}</td>
+                <td style="text-align: right; font-weight: 800;">${safeHtml(p.name)}</td>
+                <td>${safeHtml(p.role || '-')}</td>
+                <td><span class="cat-badge cat-${p.category}">${p.category}</span></td>
+                <td>
+                    <div class="row-actions">
+                        <button type="button" class="action-icon-btn edit" onclick="selectPersonFromModal('${p.id}')" title="اختيار في النموذج">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                        <button type="button" class="action-icon-btn del" onclick="deleteDirectoryItem('${p.id}')" title="حذف من الدليل">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function selectPersonFromModal(id) {
+        selectPersonFromDropdown(id);
+        closeDirectoryModal();
+        notify('تم جلب الاسم والصفة إلى نموذج التسجيل', 'success');
+    }
+
+    function deleteDirectoryItem(id) {
+        directoryPeople = directoryPeople.filter(p => p.id !== id);
+        persistDirectory();
+    }
+
+    async function clearEntireDirectory() {
+        if (directoryPeople.length === 0) return;
+        const ok = await askConfirmation('هل تريد مسح جميع الأسماء من الدليل؟ (لن تتأثر السجلات المرصودة سابقاً)', 'مسح الدليل', 'نعم، امسح الدليل', 'إلغاء');
+        if (!ok) return;
+        directoryPeople = [];
+        persistDirectory();
+        notify('تم مسح دليل الأسماء', 'success');
+    }
+
+    /* =========================================================
+       وظائف Excel (توليد المصنف، الربط المباشر، فك الارتباط، الاستعادة)
+       ========================================================= */
+    function buildCategorySheets(wb, list, detailSheetName, summarySheetName, roleColTitle) {
+        const headers = [
+            'م', 'الاسم', roleColTitle, 'نوع الحركة',
+            'التاريخ الهجري', 'التاريخ الميلادي', 'الوقت الفعلي',
+            'الساعات', 'الدقائق', 'إجمالي الدقائق', 'حالة العذر', 'ملاحظات'
+        ];
+
+        const rows = list.map((r, i) => [
+            i + 1,
+            r.name,
+            r.role,
+            r.type,
+            r.hijriDate,
+            r.gregDate,
+            r.actualTimeText,
+            Number(r.hours),
+            Number(r.minutes),
+            Number(r.totalMinutes),
+            r.excuse,
+            r.notes || ''
+        ]);
+
+        const wsDetail = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        wsDetail['!cols'] = [
+            { wch: 5 }, { wch: 28 }, { wch: 20 }, { wch: 13 },
+            { wch: 16 }, { wch: 14 }, { wch: 26 },
+            { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 15 }, { wch: 30 }
+        ];
+        wsDetail['!views'] = [{ rightToLeft: true }];
+        XLSX.utils.book_append_sheet(wb, wsDetail, detailSheetName);
+
+        /* ورقة الإحصائية المستقلة لكل فئة */
+        const summaryMap = {};
+        list.forEach(r => {
+            if (!summaryMap[r.name]) {
+                summaryMap[r.name] = {
+                    name: r.name,
+                    role: r.role,
+                    delayCount: 0,
+                    delayMins: 0,
+                    absenceWithExcuse: 0,
+                    absenceWithoutExcuse: 0,
+                    absenceMins: 0,
+                    permCount: 0,
+                    permMins: 0
+                };
+            }
+            const item = summaryMap[r.name];
+            if (r.type === 'تأخير') {
+                item.delayCount++;
+                item.delayMins += Number(r.totalMinutes) || 0;
+            } else if (r.type === 'غياب') {
+                if (r.excuse === 'بدون عذر') {
+                    item.absenceWithoutExcuse++;
+                } else {
+                    item.absenceWithExcuse++;
+                }
+                item.absenceMins += Number(r.totalMinutes) || 0;
+            } else if (r.type === 'استئذان') {
+                item.permCount++;
+                item.permMins += Number(r.totalMinutes) || 0;
+            }
+        });
+
+        const sumHeaders = [
+            'م', 'الاسم', roleColTitle,
+            'مرات التأخير', 'ساعات التأخير', 'دقائق التأخير',
+            'غياب بعذر', 'غياب بدون عذر', 'إجمالي ساعات الغياب',
+            'مرات الاستئذان', 'ساعات الاستئذان', 'دقائق الاستئذان'
+        ];
+
+        const summaryValues = Object.values(summaryMap);
+        const sumRows = summaryValues.map((s, idx) => [
+            idx + 1,
+            s.name,
+            s.role,
+            s.delayCount,
+            Math.floor(s.delayMins / 60),
+            s.delayMins % 60,
+            s.absenceWithExcuse,
+            s.absenceWithoutExcuse,
+            Math.floor(s.absenceMins / 60),
+            s.permCount,
+            Math.floor(s.permMins / 60),
+            s.permMins % 60
+        ]);
+
+        /* صف الإجمالي العام في أسفل الإحصائية */
+        if (summaryValues.length > 0) {
+            const totDelayCnt = summaryValues.reduce((a, b) => a + b.delayCount, 0);
+            const totDelayMins = summaryValues.reduce((a, b) => a + b.delayMins, 0);
+            const totAbsExc = summaryValues.reduce((a, b) => a + b.absenceWithExcuse, 0);
+            const totAbsUnexc = summaryValues.reduce((a, b) => a + b.absenceWithoutExcuse, 0);
+            const totAbsMins = summaryValues.reduce((a, b) => a + b.absenceMins, 0);
+            const totPermCnt = summaryValues.reduce((a, b) => a + b.permCount, 0);
+            const totPermMins = summaryValues.reduce((a, b) => a + b.permMins, 0);
+
+            sumRows.push([
+                '', 'الإجمالي العام', '',
+                totDelayCnt, Math.floor(totDelayMins / 60), totDelayMins % 60,
+                totAbsExc, totAbsUnexc, Math.floor(totAbsMins / 60),
+                totPermCnt, Math.floor(totPermMins / 60), totPermMins % 60
+            ]);
+        }
+
+        const wsSum = XLSX.utils.aoa_to_sheet([sumHeaders, ...sumRows]);
+        wsSum['!cols'] = [
+            { wch: 5 }, { wch: 28 }, { wch: 20 },
+            { wch: 13 }, { wch: 14 }, { wch: 14 },
+            { wch: 12 }, { wch: 15 }, { wch: 18 },
+            { wch: 14 }, { wch: 15 }, { wch: 15 }
+        ];
+        wsSum['!views'] = [{ rightToLeft: true }];
+        XLSX.utils.book_append_sheet(wb, wsSum, summarySheetName);
+    }
+
+    function createWorkbook() {
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+
+        const staffRecords = records.filter(r => resolveRecordCategory(r) === 'موظف');
+        const studentRecords = records.filter(r => resolveRecordCategory(r) === 'طالب');
+
+        buildCategorySheets(wb, staffRecords, 'سجل الموظفين', 'إحصائية الموظفين', 'الصفة / الوظيفة');
+        buildCategorySheets(wb, studentRecords, 'سجل الطلاب', 'إحصائية الطلاب', 'الصف / الفصل');
+
+        return wb;
+    }
+
+    /* ربط ملف Excel موجود مسبقاً على الجهاز (يقرأ بياناته ويربطه للتحديث الفوري) */
+    async function linkExistingExcelFile() {
+        const isInIframe = window.self !== window.top;
+        if (!('showOpenFilePicker' in window) || isInIframe) {
+            await enableFallbackExcelSync('ربط ملف Excel موجود');
+            return;
+        }
+        try {
+            const [handle] = await window.showOpenFilePicker({
+                multiple: false,
+                types: [{
+                    description: 'ملف إكسل (Excel)',
+                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                }]
+            });
+
+            /* طلب صلاحية القراءة والكتابة على الملف المختار */
+            const perm = await handle.requestPermission({ mode: 'readwrite' });
+            if (perm !== 'granted') {
+                notify('يرجى السماح بصلاحية التعديل على الملف لإتمام الربط المباشر.', 'error');
+                return;
+            }
+
+            excelFileHandle = handle;
+            excelFileName = handle.name;
+            isAutoDownloadSyncMode = false;
+
+            /* قراءة البيانات الموجودة في الملف إن وجدت ودمجها/استعادتها */
+            const file = await handle.getFile();
+            if (file.size > 0) {
+                const buffer = await file.arrayBuffer();
+                const imported = parseRecordsFromExcelBuffer(buffer);
+                if (imported.length > 0) {
+                    const action = await askConfirmation(
+                        `يحتوي الملف <strong>(${excelFileName})</strong> على <strong>(${imported.length})</strong> سجل.<br>هل تريد <strong>دمجها</strong> مع السجلات الحالية أم <strong>اعتماد</strong> سجلات الملف فقط؟`,
+                        'بيانات في ملف Excel المختار',
+                        'اعتماد سجلات الملف',
+                        'دمج مع السجلات الحالية'
+                    );
+                    records = action ? imported : [...imported, ...records];
+                    persistRecords();
+                    renderRecordsTable();
+                    refreshKPIs();
+                    refreshDatalist();
+                }
+            }
+
+            await pushToLinkedExcel();
+            updateExcelUIBadge(true);
+            notify(`تم ربط الملف الموجود بنجاح: ${excelFileName}`, 'success');
+        } catch (err) {
+            if (err.name === 'SecurityError') {
+                await enableFallbackExcelSync('ربط ملف Excel');
+            } else if (err.name !== 'AbortError') {
+                console.error('Link existing error:', err);
+                notify('تعذر ربط الملف المختار. تأكد أنه بصيغة .xlsx وغير مفتوح في برنامج آخر.', 'error');
+            }
+        }
+    }
+
+    /* إنشاء ملف Excel جديد وربطه مباشرة بالتحديث الفوري */
+    async function linkNewExcelFile() {
+        const isInIframe = window.self !== window.top;
+        if (!('showSaveFilePicker' in window) || isInIframe) {
+            await enableFallbackExcelSync('إنشاء وربط ملف Excel جديد');
+            return;
+        }
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: 'سجل_الغياب_والتأخير_المباشر.xlsx',
+                types: [{
+                    description: 'ملف إكسل (Excel)',
+                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                }]
+            });
+            excelFileHandle = handle;
+            excelFileName = handle.name;
+            isAutoDownloadSyncMode = false;
+            await pushToLinkedExcel();
+            updateExcelUIBadge(true);
+            notify(`تم إنشاء وربط الملف بنجاح: ${excelFileName}`, 'success');
+        } catch (err) {
+            if (err.name === 'SecurityError') {
+                await enableFallbackExcelSync('إنشاء وربط ملف Excel');
+            } else if (err.name !== 'AbortError') {
+                console.error('Link new error:', err);
+                notify('تعذر إنشاء وربط ملف Excel', 'error');
+            }
+        }
+    }
+
+    /* وضع المزامنة البديل عند التشغيل داخل إطار معاينة أو متصفح لا يدعم File System API */
+    async function enableFallbackExcelSync(titleText) {
+        const ok = await askConfirmation(
+            `بيئة التشغيل الحالية (إطار المعاينة المدمج أو المتصفح) تمنع الكتابة الصامتة المباشرة على قرص الجهاز لأسباب أمنية.<br><br>هل ترغب في تفعيل <strong>وضع المزامنة التلقائية الذكية</strong> بحيث يتم تنزيل نسخة Excel محدثة تلقائياً بعد كل عملية تسجيل أو تعديل؟<br><small style="color:#0f766e;">(ملاحظة: عند فتح الملف مباشرة في متصفح Chrome أو عبر رابط GitHub يعمل الربط الصامت المباشر بدون إعادة تنزيل).</small>`,
+            titleText,
+            'تفعيل المزامنة التلقائية',
+            'إلغاء'
+        );
+        if (!ok) return;
+        excelFileHandle = null;
+        excelFileName = 'سجل_الغياب_والتأخير_المتزامن.xlsx';
+        isAutoDownloadSyncMode = true;
+        updateExcelUIBadge(true);
+        exportStandaloneExcel();
+        notify('تم تفعيل المزامنة التلقائية مع ملف Excel بنجاح', 'success');
+    }
+
+    async function pushToLinkedExcel() {
+        if (!excelFileHandle && !isAutoDownloadSyncMode) return;
+
+        if (isAutoDownloadSyncMode) {
+            exportStandaloneExcel();
+            const timeNow = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('excelSyncDesc').textContent =
+                `وضع المزامنة التلقائية نشط (${excelFileName}) — آخر تحديث تلقائي: ${timeNow}`;
+            return;
+        }
+
+        try {
+            const wb = createWorkbook();
+            const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const writable = await excelFileHandle.createWritable();
+            await writable.write(buffer);
+            await writable.close();
+            const timeNow = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('excelSyncDesc').textContent =
+                `مرتبط مباشرة بالملف (${excelFileName}) — آخر انعكاس فوري للبيانات: ${timeNow}`;
+        } catch (err) {
+            console.error('Push Excel error:', err);
+            notify('تنبيه: تعذر الكتابة في ملف Excel (تأكد أن الملف غير مفتوح في برنامج إكسل حالياً).', 'error');
+        }
+    }
+
+    function unlinkExcelFile() {
+        excelFileHandle = null;
+        excelFileName = '';
+        isAutoDownloadSyncMode = false;
+        updateExcelUIBadge(false);
+        notify('تم فك الارتباط بملف Excel. بياناتك محفوظة بأمان داخل المتصفح.', 'success');
+    }
+
+    function updateExcelUIBadge(connected) {
+        const pill = document.getElementById('excelSyncPill');
+        const label = document.getElementById('excelSyncLabel');
+        const btnExisting = document.getElementById('btnLinkExistingExcel');
+        const btnNew = document.getElementById('btnLinkNewExcel');
+        const btnUnlink = document.getElementById('btnUnlinkExcel');
+        const desc = document.getElementById('excelSyncDesc');
+
+        if (connected) {
+            pill.className = 'sync-pill on';
+            label.textContent = isAutoDownloadSyncMode ? `مزامنة تلقائية: ${excelFileName}` : `مرتبط: ${excelFileName}`;
+            btnExisting.innerHTML = '<i class="fa-solid fa-folder-open"></i> ربط ملف آخر';
+            btnNew.style.display = 'none';
+            btnUnlink.style.display = 'inline-flex';
+        } else {
+            pill.className = 'sync-pill off';
+            label.textContent = 'غير مرتبط بملف';
+            btnExisting.innerHTML = '<i class="fa-solid fa-folder-open"></i> ربط ملف Excel موجود';
+            btnNew.style.display = 'inline-flex';
+            btnUnlink.style.display = 'none';
+            desc.textContent = 'اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.';
+        }
+    }
+
+    function exportStandaloneExcel() {
+        const wb = createWorkbook();
+        const tag = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `سجل_الغياب_والتأخير_${tag}.xlsx`);
+        notify('تم تصدير ملف Excel بنجاح', 'success');
+    }
+
+    /* دالة مساعدة لاستخراج السجلات من مصفوفة بيانات Excel */
+    function parseRecordsFromExcelBuffer(arrayBuffer) {
+        const data = new Uint8Array(arrayBuffer);
+        const wb = XLSX.read(data, { type: 'array' });
+
+        const targetSheets = wb.SheetNames.filter(name =>
+            name.includes('سجل') || wb.SheetNames.indexOf(name) === 0
+        );
+
+        let imported = [];
+        let counter = 0;
+
+        targetSheets.forEach(sheetName => {
+            const ws = wb.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(ws);
+            if (!rows || rows.length === 0) return;
+
+            const defaultCat = sheetName.includes('الطلاب') ? 'طالب' : 'موظف';
+
+            rows.forEach(row => {
+                if (!row['الاسم'] || !row['نوع الحركة']) return;
+                counter++;
+                const type = row['نوع الحركة'] || 'تأخير';
+                const gregDate = row['التاريخ الميلادي'] || new Date().toISOString().slice(0, 10);
+                const hours = Number(row['الساعات']) || 0;
+                const minutes = Number(row['الدقائق']) || 0;
+                const totalMinutes = Number(row['إجمالي الدقائق']) || (hours * 60 + minutes);
+                const actualTimeText = row['الوقت الفعلي'] || '-';
+                const roleVal = String(row['الصفة / الوظيفة'] || row['الصف / الفصل'] || row['الصفة / الصف'] || '-').trim();
+
+                let rawArrival = '';
+                let rawPermOut = '';
+                let rawPermRet = '';
+
+                if (type === 'تأخير' && actualTimeText.includes('حضور:')) {
+                    rawArrival = actualTimeText.replace('حضور:', '').trim();
+                } else if (type === 'استئذان' && actualTimeText.includes('خروج:')) {
+                    const parts = actualTimeText.split('|');
+                    rawPermOut = (parts[0] || '').replace('خروج:', '').trim();
+                    rawPermRet = (parts[1] || '').replace('عودة:', '').trim();
+                }
+
+                imported.push({
+                    id: Date.now() + counter,
+                    name: String(row['الاسم']).trim(),
+                    role: roleVal,
+                    category: defaultCat,
+                    type,
+                    gregDate,
+                    hijriDate: row['التاريخ الهجري'] || toHijriNumeric(gregDate),
+                    actualTimeText,
+                    rawArrival,
+                    rawPermOut,
+                    rawPermRet,
+                    hours,
+                    minutes,
+                    totalMinutes,
+                    excuse: row['حالة العذر'] || 'بدون عذر',
+                    notes: String(row['ملاحظات'] || '').trim()
+                });
+            });
+        });
+
+        return imported;
+    }
+
+    function restoreFromExcelFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const imported = parseRecordsFromExcelBuffer(e.target.result);
+
+                if (imported.length === 0) {
+                    notify('الملف المختار فارغ ولا يحتوي على سجلات صالحة', 'error');
+                    return;
+                }
+
+                const replaceAll = await askConfirmation(
+                    `تم العثور على <strong>(${imported.length})</strong> سجل (للموظفين والطلاب) في ملف Excel.<br>هل ترغب في <strong>استبدال</strong> السجلات الحالية أم <strong>دمجها</strong> مع السجلات الموجودة؟`,
+                    'استعادة البيانات من Excel',
+                    'استبدال السجلات الحالية',
+                    'دمج مع الحالية'
+                );
+
+                records = replaceAll ? imported : [...imported, ...records];
+                persistRecords();
+                renderRecordsTable();
+                refreshKPIs();
+                refreshDatalist();
+                notify(`تمت استعادة ${imported.length} سجل بنجاح`, 'success');
+                await pushToLinkedExcel();
+            } catch (err) {
+                notify('حدث خطأ أثناء قراءة ملف Excel', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    /* =========================================================
+       الشعار والإعدادات والتخزين المحلي
+       ========================================================= */
+    function handleLogoFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            settings.logoDataUrl = e.target.result;
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            syncSettingsToUI();
+            notify('تم تحديث الشعار في الترويسة بنجاح', 'success');
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+    }
+
+    function clearSchoolLogo() {
+        settings.logoDataUrl = '';
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        syncSettingsToUI();
+        notify('تمت إزالة الشعار', 'success');
+    }
+
+    function openSettingsModal() {
+        document.getElementById('cfgStart').value = settings.officialStart;
+        document.getElementById('cfgEnd').value = settings.officialEnd;
+        document.getElementById('cfgEduDept').value = settings.eduDept;
+        document.getElementById('cfgSchoolName').value = settings.schoolName;
+        document.getElementById('cfgRecorder').value = settings.recorderName;
+        document.getElementById('cfgPrincipal').value = settings.principalName;
+        document.getElementById('btnRemoveLogo').style.display = settings.logoDataUrl ? 'inline-flex' : 'none';
+        document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettingsModal() {
+        settings.officialStart = document.getElementById('cfgStart').value || '07:00';
+        settings.officialEnd = document.getElementById('cfgEnd').value || '13:30';
+        settings.eduDept = document.getElementById('cfgEduDept').value.trim() || 'الإدارة العامة للتعليم';
+        settings.schoolName = document.getElementById('cfgSchoolName').value.trim();
+        settings.recorderName = document.getElementById('cfgRecorder').value.trim();
+        settings.principalName = document.getElementById('cfgPrincipal').value.trim();
+
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        syncSettingsToUI();
+        recalculateDuration();
+        closeSettingsModal();
+        notify('تم حفظ الإعدادات وتحديث الترويسة وأوقات الدوام', 'success');
+    }
+
+    function syncSettingsToUI() {
+        document.getElementById('hdrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
+        document.getElementById('hdrSchoolName').textContent = settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)';
+        document.getElementById('hdrStartTime').textContent = settings.officialStart;
+        document.getElementById('hdrEndTime').textContent = settings.officialEnd;
+        document.getElementById('badgeStart').textContent = settings.officialStart;
+        document.getElementById('badgeEnd').textContent = settings.officialEnd;
+        document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart);
+        document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd);
+
+        document.getElementById('printRecorder').textContent = settings.recorderName || '........................................';
+        document.getElementById('printPrincipal').textContent = settings.principalName || '........................................';
+
+        const logoZone = document.getElementById('logoDropZone');
+        const logoImg = document.getElementById('headerLogoImage');
+        const logoPh = document.getElementById('logoPlaceholder');
+        const btnRem = document.getElementById('btnRemoveLogo');
+
+        if (settings.logoDataUrl) {
+            logoImg.src = settings.logoDataUrl;
+            logoImg.style.display = 'block';
+            logoPh.style.display = 'none';
+            logoZone.classList.add('has-logo');
+            if (btnRem) btnRem.style.display = 'inline-flex';
+        } else {
+            logoImg.style.display = 'none';
+            logoPh.style.display = 'flex';
+            logoZone.classList.remove('has-logo');
+            if (btnRem) btnRem.style.display = 'none';
+        }
+    }
+
+    function loadFromStorage() {
+        try {
+            const s = localStorage.getItem(SETTINGS_KEY);
+            if (s) settings = { ...settings, ...JSON.parse(s) };
+            const r = localStorage.getItem(RECORDS_KEY);
+            if (r) records = JSON.parse(r);
+            const d = localStorage.getItem(DIRECTORY_KEY);
+            if (d) {
+                directoryPeople = JSON.parse(d);
+            } else if (records.length > 0) {
+                /* استخراج الأسماء من السجلات السابقة تلقائياً في أول تشغيل */
+                const seen = new Set();
+                records.forEach((rec, i) => {
+                    if (rec.name && !seen.has(rec.name)) {
+                        seen.add(rec.name);
+                        directoryPeople.push({
+                            id: 'dir_init_' + i,
+                            name: rec.name,
+                            role: rec.role !== '-' ? rec.role : '',
+                            category: (rec.role && (rec.role.includes('صف') || rec.role.includes('الصف'))) ? 'طالب' : 'موظف'
+                        });
+                    }
+                });
+                localStorage.setItem(DIRECTORY_KEY, JSON.stringify(directoryPeople));
+            }
+        } catch (err) {}
+    }
+
+    function persistRecords() {
+        localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+    }
+
+    function printOfficialReport() {
+        window.print();
+    }
+
+    function notify(msg, type = 'info') {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = `toast-item ${type}`;
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => el.remove(), 3500);
+    }
+
+    function safeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+</script>
 </body>
 </html>
