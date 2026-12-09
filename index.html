@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
     <!-- مكتبة SheetJS للتعامل مع ملفات Excel -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- مكتبة LZ-String لضغط البيانات داخل رابط المشاركة للمدير -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
     <!-- مكتبة أيقونات FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -36,6 +38,7 @@
             --radius-md: 10px;
             --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
             --shadow-md: 0 8px 20px -4px rgba(15, 23, 42, 0.08);
+            --shadow-glow: 0 10px 25px -5px rgba(37, 99, 235, 0.14);
         }
 
         * {
@@ -46,7 +49,7 @@
         }
 
         body {
-            background-color: var(--bg-page);
+            background: linear-gradient(180deg, #eef2f6 0%, #f8fafc 40%, #f1f5f9 100%);
             color: var(--text-dark);
             line-height: 1.6;
             font-weight: 600;
@@ -502,6 +505,133 @@
         .field-hint {
             font-size: 0.77rem;
             color: var(--text-gray);
+        }
+
+        /* =========================================================
+           أزرار الاختيار البصرية المحددة (نوع الحركة وحالة العذر)
+           ========================================================= */
+        .segmented-choice-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+
+        .choice-tile {
+            border: 1.5px solid var(--border);
+            background: #f8fafc;
+            border-radius: 11px;
+            padding: 0.55rem 0.45rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            cursor: pointer;
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-gray);
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .choice-tile i {
+            font-size: 1.05rem;
+            transition: transform 0.2s ease;
+        }
+
+        .choice-tile:hover {
+            background: #ffffff;
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+        }
+
+        .choice-tile.active[data-val="تأخير"] {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-color: #d97706;
+            color: #92400e;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.16);
+        }
+
+        .choice-tile.active[data-val="غياب"] {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-color: #dc2626;
+            color: #991b1b;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.16);
+        }
+
+        .choice-tile.active[data-val="استئذان"] {
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            border-color: #4f46e5;
+            color: #3730a3;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.16);
+        }
+
+        .excuse-pills-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.45rem;
+        }
+
+        .excuse-pill-btn {
+            border: 1.5px solid var(--border);
+            background: #f8fafc;
+            border-radius: 9px;
+            padding: 0.42rem 0.5rem;
+            font-size: 0.79rem;
+            font-weight: 800;
+            color: var(--text-gray);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            transition: all 0.2s ease;
+        }
+
+        .excuse-pill-btn:hover {
+            background: #ffffff;
+            border-color: #94a3b8;
+        }
+
+        .excuse-pill-btn.active[data-excuse="بدون عذر"] {
+            background: #fef2f2;
+            border-color: #ef4444;
+            color: #b91c1c;
+        }
+
+        .excuse-pill-btn.active[data-excuse="بعذر مقبول"] {
+            background: #f0fdf4;
+            border-color: #16a34a;
+            color: #15803d;
+        }
+
+        .excuse-pill-btn.active[data-excuse="عذر طبي"] {
+            background: #ecfeff;
+            border-color: #0891b2;
+            color: #0e7490;
+        }
+
+        .excuse-pill-btn.active[data-excuse="مهمة رسمية"] {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+
+        /* شريط النصاب التعليمي المعتمد للساعات */
+        .edu-rule-banner {
+            background: linear-gradient(to left, #f0f9ff, #ffffff);
+            border: 1px solid #bae6fd;
+            border-right: 4px solid #0284c7;
+            border-radius: 10px;
+            padding: 0.55rem 0.9rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.82rem;
+            color: #0369a1;
         }
 
         .dual-date-wrapper {
@@ -1304,6 +1434,62 @@
             line-height: 1.6;
         }
 
+        /* =========================================================
+           شريط وضع عرض المدير (عند فتح الرابط المشترك)
+           ========================================================= */
+        .manager-view-banner {
+            display: none;
+            background: linear-gradient(135deg, #0f2942 0%, #1e40af 100%);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 1rem 1.4rem;
+            box-shadow: var(--shadow-md);
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+            border-right: 6px solid #38bdf8;
+        }
+
+        .manager-view-banner.active {
+            display: flex;
+        }
+
+        .manager-badge-pill {
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid #38bdf8;
+            color: #e0f2fe;
+            padding: 0.2rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .btn-share-manager {
+            background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+            color: #ffffff;
+            border: none;
+        }
+
+        .btn-share-manager:hover {
+            background: linear-gradient(135deg, #0369a1 0%, #1e3a8a 100%);
+        }
+
+        .share-link-box {
+            background: #f8fafc;
+            border: 1.5px solid #93c5fd;
+            border-radius: 10px;
+            padding: 0.65rem 0.8rem;
+            font-size: 0.8rem;
+            direction: ltr;
+            text-align: left;
+            color: var(--primary);
+            word-break: break-all;
+            max-height: 95px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+
         /* تذييل الطباعة المخفي على الشاشة */
         .print-signatures-footer {
             display: none;
@@ -1538,6 +1724,35 @@
 
 <div class="app-wrapper">
 
+    <!-- شريط وضع معاينة المدير (يظهر تلقائياً عند فتح الرابط المشترك) -->
+    <div id="managerViewBanner" class="manager-view-banner no-print">
+        <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+            <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; color: #38bdf8;">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <strong style="font-size: 1.02rem;">بوابة الاطلاع المباشر للمدير المباشر</strong>
+                    <span class="manager-badge-pill">نسخة تقرير شاملة للقراءة والطباعة</span>
+                </div>
+                <p style="font-size: 0.82rem; color: #cbd5e1; margin-top: 2px;" id="managerBannerSub">
+                    يعرض هذا الرابط كافة السجلات والإحصائيات المعتمدة التي تم رصدها ومشاركتها معكم.
+                </p>
+            </div>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-whatsapp btn-sm" onclick="exportStandaloneExcel()">
+                <i class="fa-solid fa-file-excel"></i> تحميل نسخة Excel
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="printOfficialReport()">
+                <i class="fa-solid fa-print"></i> طباعة التقرير المعتمد
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exitManagerViewMode()">
+                <i class="fa-solid fa-pen-to-square"></i> العودة لوضع الرصد والتعديل
+            </button>
+        </div>
+    </div>
+
     <!-- 1. الترويسة الرسمية الثلاثية المتناظرة -->
     <header class="official-header-card">
         <div class="official-header-grid">
@@ -1577,10 +1792,13 @@
                     <span class="meta-chip"><i class="fa-regular fa-clock"></i> الدوام: <strong id="hdrStartTime">07:00</strong> - <strong id="hdrEndTime">13:30</strong></span>
                 </div>
                 <div class="header-toolbar no-print">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="openDirectoryModal()" title="إدارة واستيراد قوائم الموظفين والطلاب">
+                    <button type="button" class="btn btn-share-manager btn-sm" onclick="openShareManagerModal()" title="إنشاء رابط شامل بالبيانات والإحصائيات لإرساله للمدير المباشر">
+                        <i class="fa-solid fa-share-nodes"></i> إرسال رابط للمدير
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnTopDirectory" onclick="openDirectoryModal()" title="إدارة واستيراد قوائم الموظفين والطلاب">
                         <i class="fa-solid fa-address-book"></i> دليل الأسماء (<span id="hdrDirCount">0</span>)
                     </button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openSettingsModal()">
+                    <button type="button" class="btn btn-outline btn-sm" id="btnTopSettings" onclick="openSettingsModal()">
                         <i class="fa-solid fa-gear"></i> الإعدادات
                     </button>
                     <button type="button" class="btn btn-dark btn-sm" onclick="printOfficialReport()">
@@ -1593,7 +1811,7 @@
     </header>
 
     <!-- 2. شريط الربط والمزامنة الفورية مع ملف Excel -->
-    <section class="excel-sync-panel no-print">
+    <section class="excel-sync-panel no-print" id="excelSyncSection">
         <div class="excel-status-side">
             <div class="excel-icon-box">
                 <i class="fa-solid fa-file-excel"></i>
@@ -1666,10 +1884,15 @@
     </section>
 
     <!-- 4. نموذج تسجيل الحركة الذكي -->
-    <section class="section-card no-print">
+    <section class="section-card no-print" id="entryFormSection">
         <div class="section-header">
             <h2 class="section-title"><i class="fa-solid fa-pen-to-square"></i> تسجيل حركة جديدة (تأخير / غياب / استئذان)</h2>
-            <span class="official-hours-pill">وقت الدوام المعتمد: <strong id="badgeStart">07:00</strong> إلى <strong id="badgeEnd">13:30</strong></span>
+            <span class="official-hours-pill">وقت الدوام المعتمد: <strong id="badgeStart">07:00</strong> إلى <strong id="badgeEnd">13:30</strong> | نصاب اليوم: <strong id="badgeDailyQuota">7 ساعات</strong></span>
+        </div>
+
+        <div class="edu-rule-banner">
+            <span><i class="fa-solid fa-scale-balanced"></i> <strong>المعيار المعتمد في التعليم:</strong> يُحتسب يوم الغياب الكامل وفق النصاب الرسمي (<strong id="ruleDailyHoursText">7 ساعات / 420 دقيقة</strong>)، وتُجمع دقائق التأخير والاستئذان بحيث كل <strong>7 ساعات = يوم واحد</strong>.</span>
+            <span style="font-size: 0.77rem; color: var(--text-gray);">يمكنك تعديل ساعات النصاب اليومي من زر (الإعدادات)</span>
         </div>
 
         <form id="attendanceForm" onsubmit="submitAttendanceRecord(event)" autocomplete="off">
@@ -1705,17 +1928,22 @@
                 </div>
 
                 <div class="field-box">
-                    <label for="inputRole">الصفة / الوظيفة / الصف</label>
-                    <input type="text" id="inputRole" placeholder="تُعبأ تلقائياً عند اختيار الاسم...">
-                </div>
-
-                <div class="field-box">
-                    <label for="inputType">نوع الحركة <span class="req-star">*</span></label>
-                    <select id="inputType" onchange="handleMovementTypeChange()" required>
-                        <option value="تأخير">تأخير صباحي</option>
-                        <option value="غياب">غياب كامل</option>
-                        <option value="استئذان">استئذان أثناء الدوام</option>
-                    </select>
+                    <label>نوع الحركة <span class="req-star">*</span></label>
+                    <input type="hidden" id="inputType" value="تأخير">
+                    <div class="segmented-choice-grid" id="movementTypeTiles">
+                        <button type="button" class="choice-tile active" data-val="تأخير" onclick="selectMovementTile('تأخير')">
+                            <i class="fa-solid fa-user-clock"></i>
+                            <span>تأخير صباحي</span>
+                        </button>
+                        <button type="button" class="choice-tile" data-val="غياب" onclick="selectMovementTile('غياب')">
+                            <i class="fa-solid fa-user-xmark"></i>
+                            <span>غياب كامل</span>
+                        </button>
+                        <button type="button" class="choice-tile" data-val="استئذان" onclick="selectMovementTile('استئذان')">
+                            <i class="fa-solid fa-door-open"></i>
+                            <span>استئذان</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="field-box">
@@ -1764,13 +1992,22 @@
 
                 <!-- حالة العذر -->
                 <div class="field-box">
-                    <label for="inputExcuse">حالة العذر</label>
-                    <select id="inputExcuse">
-                        <option value="بدون عذر">بدون عذر</option>
-                        <option value="بعذر مقبول">بعذر مقبول</option>
-                        <option value="عذر طبي">عذر طبي</option>
-                        <option value="مهمة رسمية">مهمة رسمية</option>
-                    </select>
+                    <label>حالة العذر</label>
+                    <input type="hidden" id="inputExcuse" value="بدون عذر">
+                    <div class="excuse-pills-grid" id="excuseChoicePills">
+                        <button type="button" class="excuse-pill-btn active" data-excuse="بدون عذر" onclick="selectExcusePill('بدون عذر')">
+                            <i class="fa-solid fa-circle-xmark"></i> بدون عذر
+                        </button>
+                        <button type="button" class="excuse-pill-btn" data-excuse="بعذر مقبول" onclick="selectExcusePill('بعذر مقبول')">
+                            <i class="fa-solid fa-circle-check"></i> بعذر مقبول
+                        </button>
+                        <button type="button" class="excuse-pill-btn" data-excuse="عذر طبي" onclick="selectExcusePill('عذر طبي')">
+                            <i class="fa-solid fa-notes-medical"></i> عذر طبي
+                        </button>
+                        <button type="button" class="excuse-pill-btn" data-excuse="مهمة رسمية" onclick="selectExcusePill('مهمة رسمية')">
+                            <i class="fa-solid fa-briefcase"></i> مهمة رسمية
+                        </button>
+                    </div>
                 </div>
 
                 <!-- ملاحظات -->
@@ -1809,7 +2046,7 @@
     <section class="section-card">
         <div class="section-header no-print">
             <h2 class="section-title"><i class="fa-solid fa-table-list"></i> سجل المتابعة التفصيلي (<span id="rowsCountBadge">0</span>)</h2>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" id="tableHeaderActionBtns">
                 <button type="button" class="btn btn-whatsapp btn-sm" onclick="selectNextBatchOfTen()" title="تحديد أول 10 سجلات غير مرسلة تلقائياً">
                     <i class="fa-solid fa-check-double"></i> تحديد 10 تلقائياً
                 </button>
@@ -1820,7 +2057,7 @@
         </div>
 
         <!-- شريط الإرسال الجماعي الآمن (بحد أقصى 10 مستلمين في كل دفعة) -->
-        <div class="bulk-wa-bar no-print">
+        <div class="bulk-wa-bar no-print" id="bulkWaSection">
             <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
                 <span id="bulkSelectedCounter" class="bulk-wa-counter">
                     <i class="fa-brands fa-whatsapp"></i> المحدد للإرسال الجماعي: <strong>0</strong> / 10 كحد أقصى
@@ -1879,7 +2116,7 @@
             <table id="attendanceTable">
                 <thead>
                     <tr>
-                        <th class="no-print" style="width: 42px;" title="تحديد للإرسال الجماعي (بحد أقصى 10)">تحديد</th>
+                        <th class="no-print manager-hide-col" style="width: 42px;" title="تحديد للإرسال الجماعي (بحد أقصى 10)">تحديد</th>
                         <th>م</th>
                         <th>الاسم</th>
                         <th>الصفة / الصف</th>
@@ -1892,7 +2129,7 @@
                         <th>الإجمالي</th>
                         <th>حالة العذر</th>
                         <th>ملاحظات</th>
-                        <th class="no-print">واتساب / إجراءات</th>
+                        <th class="no-print manager-hide-col">واتساب / إجراءات</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody"></tbody>
@@ -2151,42 +2388,51 @@
                 <input type="time" id="cfgStart" value="07:00">
             </div>
             <div class="field-box">
-                <label>وقت نهاية الدوام الرسمي <span class="req-star">*</span></label>
-                <input type="time" id="cfgEnd" value="13:30">
+<!-- نافذة مشاركة الرابط المباشر للمدير -->
+<div id="shareManagerModal" class="modal-backdrop no-print">
+    <div class="modal-dialog" style="max-width: 620px;">
+        <div class="modal-top" style="background: linear-gradient(135deg, #0f2942 0%, #1d4ed8 100%);">
+            <h3><i class="fa-solid fa-share-nodes"></i> مشاركة تقرير العمل والإحصائيات مع المدير المباشر</h3>
+            <button type="button" class="modal-close" onclick="closeShareManagerModal()">&times;</button>
+        </div>
+        <div style="padding: 1.3rem 1.4rem; display: flex; flex-direction: column; gap: 0.95rem;">
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-right: 4px solid #2563eb; border-radius: 10px; padding: 0.75rem 0.95rem; font-size: 0.84rem; color: #1e3a8a; line-height: 1.65;">
+                <strong><i class="fa-solid fa-circle-info"></i> كيف يعمل الرابط المباشر؟</strong><br>
+                يتم تجميع وترميز <strong>جميع السجلات المسجلة + الإحصائيات الشاملة + ترويسة المدرسة</strong> داخل رابط واحد آمن. بمجرد فتح المدير للرابط من جواله أو جهازه ستظهر له كافة البيانات والإحصائيات فوراً مع إمكانية الطباعة أو التصدير.
             </div>
-            <div class="field-box">
-                <label>الإدارة التعليمية</label>
-                <input type="text" id="cfgEduDept" placeholder="مثال: الإدارة العامة للتعليم بمنطقة نجران">
-            </div>
-            <div class="field-box">
-                <label>اسم المدرسة / الجهة</label>
-                <input type="text" id="cfgSchoolName" placeholder="مثال: مدرسة المغيرة بن شعبة المتوسطة والثانوية">
-            </div>
-            <div class="field-box">
-                <label>اسم الموظف المختص بالرصد</label>
-                <input type="text" id="cfgRecorder" placeholder="اسم الموظف الإداري">
-            </div>
-            <div class="field-box">
-                <label>اسم مدير / مديرة المدرسة</label>
-                <input type="text" id="cfgPrincipal" placeholder="اسم مدير المدرسة">
-            </div>
-            <div class="field-box field-span-2">
-                <label>شعار المدرسة أو الوزارة (يظهر في الترويسة والطباعة)</label>
-                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-outline" onclick="document.getElementById('quickLogoInput').click()">
-                        <i class="fa-solid fa-upload"></i> اختيار صورة الشعار
-                    </button>
-                    <button type="button" id="btnRemoveLogo" class="btn btn-danger-soft" onclick="clearSchoolLogo()" style="display: none;">
-                        <i class="fa-solid fa-trash"></i> إزالة الشعار
-                    </button>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="field-box">
+                    <label>نطاق البيانات المضمنة في الرابط</label>
+                    <select id="shareScopeSelect" onchange="generateManagerShareLink()">
+                        <option value="all">جميع السجلات المسجلة بالكامل</option>
+                        <option value="filtered">السجلات المفلترة المعروضة حالياً في الجدول فقط</option>
+                    </select>
+                </div>
+                <div class="field-box">
+                    <label>رقم جوال المدير المباشر (لإرسال الرابط عبر واتساب)</label>
+                    <input type="text" id="managerWaPhone" dir="ltr" style="text-align: right;" placeholder="05XXXXXXXX">
                 </div>
             </div>
+
+            <div class="field-box">
+                <label>الرابط الشامل الجاهز للمشاركة (<span id="shareRecordsSummaryText">0 سجل</span>)</label>
+                <div id="generatedManagerLinkBox" class="share-link-box">جاري توليد الرابط...</div>
+                <input type="text" id="hiddenShareLinkInput" style="position: absolute; left: -9999px;" readonly>
+            </div>
+
+            <div id="shareHostWarning" style="display: none; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 0.6rem 0.85rem; border-radius: 8px; font-size: 0.79rem;">
+                <i class="fa-solid fa-triangle-exclamation"></i> <strong>ملاحظة هامة:</strong> أنت تفتح البرنامج حالياً كملف محلي على جهازك؛ لكي يتمكن المدير من فتح الرابط عبر الإنترنت من جواله، تأكد من رفع الملف على استضافة مجانية مثل <strong>GitHub Pages</strong> وفتح الرابط من هناك قبل النسخ.
+            </div>
         </div>
-        <div class="modal-bottom">
-            <button type="button" class="btn btn-primary" onclick="saveSettingsModal()">
-                <i class="fa-solid fa-check"></i> حفظ الإعدادات
+        <div class="modal-bottom" style="flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" onclick="copyManagerShareLink()">
+                <i class="fa-solid fa-copy"></i> نسخ الرابط
             </button>
-            <button type="button" class="btn btn-outline" onclick="closeSettingsModal()">إغلاق</button>
+            <button type="button" class="btn btn-whatsapp" onclick="sendManagerLinkViaWhatsApp()">
+                <i class="fa-brands fa-whatsapp"></i> إرسال الرابط للمدير عبر واتساب
+            </button>
+            <button type="button" class="btn btn-outline" onclick="closeShareManagerModal()">إغلاق</button>
         </div>
     </div>
 </div>
@@ -2221,6 +2467,7 @@
     let settings = {
         officialStart: '07:00',
         officialEnd: '13:30',
+        dailyWorkHours: 7,
         eduDept: 'الإدارة العامة للتعليم',
         schoolName: '',
         recorderName: '',
@@ -2241,15 +2488,21 @@
     let selectedBatchIds = new Set();
     let batchQueueItems = [];
     let batchTimerId = null;
+    let isManagerReadOnlyMode = false;
 
     document.addEventListener('DOMContentLoaded', () => {
         loadFromStorage();
+        const loadedFromShareLink = checkAndLoadSharedManagerLink();
         initDefaultDates();
         syncSettingsToUI();
         handleMovementTypeChange();
         renderRecordsTable();
         refreshKPIs();
         refreshDatalist();
+
+        if (loadedFromShareLink) {
+            activateManagerViewMode();
+        }
 
         /* إغلاق القائمة المنسدلة للأسماء عند النقر خارجها */
         document.addEventListener('click', (e) => {
@@ -2259,6 +2512,214 @@
             }
         });
     });
+
+    /* =========================================================
+       ميزة مشاركة الرابط الشامل للمدير المباشر (توليد وقراءة الرابط)
+       ========================================================= */
+    function checkAndLoadSharedManagerLink() {
+        try {
+            const hash = window.location.hash || '';
+            if (!hash.startsWith('#report=')) return false;
+
+            const compressed = hash.slice('#report='.length);
+            if (!compressed || typeof LZString === 'undefined') return false;
+
+            const jsonStr = LZString.decompressFromEncodedURIComponent(compressed);
+            if (!jsonStr) return false;
+
+            const payload = JSON.parse(jsonStr);
+            if (payload && Array.isArray(payload.records)) {
+                records = payload.records;
+                if (payload.settings && typeof payload.settings === 'object') {
+                    settings = {
+                        ...settings,
+                        eduDept: payload.settings.eduDept || settings.eduDept,
+                        schoolName: payload.settings.schoolName || settings.schoolName,
+                        recorderName: payload.settings.recorderName || settings.recorderName,
+                        principalName: payload.settings.principalName || settings.principalName,
+                        officialStart: payload.settings.officialStart || settings.officialStart,
+                        officialEnd: payload.settings.officialEnd || settings.officialEnd,
+                        dailyWorkHours: payload.settings.dailyWorkHours || settings.dailyWorkHours
+                    };
+                }
+                const subEl = document.getElementById('managerBannerSub');
+                if (subEl && payload.generatedAt) {
+                    subEl.textContent = `تقرير شامل مُرسل من: ${settings.recorderName || 'الموظف المختص'} • تاريخ التوليد: ${payload.generatedAt} • إجمالي السجلات: (${records.length})`;
+                }
+                return true;
+            }
+        } catch (err) {
+            console.error('Error decoding shared report link:', err);
+        }
+        return false;
+    }
+
+    function activateManagerViewMode() {
+        isManagerReadOnlyMode = true;
+        document.getElementById('managerViewBanner').classList.add('active');
+        const hideIds = ['excelSyncSection', 'entryFormSection', 'bulkWaSection', 'tableHeaderActionBtns', 'btnTopDirectory', 'btnTopSettings'];
+        hideIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
+        document.querySelectorAll('.manager-hide-col').forEach(el => {
+            el.style.display = 'none';
+        });
+    }
+
+    function exitManagerViewMode() {
+        isManagerReadOnlyMode = false;
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        document.getElementById('managerViewBanner').classList.remove('active');
+        document.getElementById('excelSyncSection').style.display = 'flex';
+        document.getElementById('entryFormSection').style.display = 'block';
+        document.getElementById('bulkWaSection').style.display = 'flex';
+        document.getElementById('tableHeaderActionBtns').style.display = 'flex';
+        document.getElementById('btnTopDirectory').style.display = 'inline-flex';
+        document.getElementById('btnTopSettings').style.display = 'inline-flex';
+        document.querySelectorAll('.manager-hide-col').forEach(el => {
+            el.style.display = '';
+        });
+        loadFromStorage();
+        syncSettingsToUI();
+        renderRecordsTable();
+        refreshKPIs();
+        notify('تمت العودة إلى وضع الرصد والتعديل المحلي', 'info');
+    }
+
+    function openShareManagerModal() {
+        if (records.length === 0) {
+            notify('لا توجد سجلات مسجلة حالياً لتضمينها في الرابط', 'error');
+            return;
+        }
+        const savedManagerPhone = localStorage.getItem('school_manager_wa_phone') || '';
+        document.getElementById('managerWaPhone').value = savedManagerPhone;
+
+        const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'about:';
+        document.getElementById('shareHostWarning').style.display = isLocalFile ? 'block' : 'none';
+
+        generateManagerShareLink();
+        document.getElementById('shareManagerModal').classList.add('open');
+    }
+
+    function closeShareManagerModal() {
+        document.getElementById('shareManagerModal').classList.remove('open');
+    }
+
+    function getFilteredRecordsSnapshot() {
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const fType = document.getElementById('filterType').value;
+        const fFrom = document.getElementById('filterFrom').value;
+        const fTo = document.getElementById('filterTo').value;
+
+        return records.filter(r => {
+            const matchQ = !q ||
+                r.name.toLowerCase().includes(q) ||
+                (r.role && r.role.toLowerCase().includes(q)) ||
+                (r.notes && r.notes.toLowerCase().includes(q));
+            const matchType = fType === 'الكل' || r.type === fType;
+            const matchFrom = !fFrom || r.gregDate >= fFrom;
+            const matchTo = !fTo || r.gregDate <= fTo;
+            return matchQ && matchType && matchFrom && matchTo;
+        });
+    }
+
+    function generateManagerShareLink() {
+        const scope = document.getElementById('shareScopeSelect').value;
+        const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
+
+        const compactRecords = targetRecords.map(r => ({
+            id: r.id,
+            name: r.name,
+            role: r.role,
+            category: resolveRecordCategory(r),
+            type: r.type,
+            gregDate: r.gregDate,
+            hijriDate: r.hijriDate,
+            actualTimeText: r.actualTimeText,
+            hours: r.hours,
+            minutes: r.minutes,
+            totalMinutes: r.totalMinutes,
+            excuse: r.excuse,
+            notes: r.notes
+        }));
+
+        const nowStr = new Date().toISOString().slice(0, 10);
+        const payload = {
+            generatedAt: `${toHijriNumeric(nowStr)} (${nowStr})`,
+            settings: {
+                eduDept: settings.eduDept,
+                schoolName: settings.schoolName,
+                recorderName: settings.recorderName,
+                principalName: settings.principalName,
+                officialStart: settings.officialStart,
+                officialEnd: settings.officialEnd,
+                dailyWorkHours: settings.dailyWorkHours
+            },
+            records: compactRecords
+        };
+
+        const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(payload));
+        const baseUrl = window.location.href.split('#')[0];
+        const fullUrl = `${baseUrl}#report=${compressed}`;
+
+        document.getElementById('generatedManagerLinkBox').textContent = fullUrl;
+        document.getElementById('hiddenShareLinkInput').value = fullUrl;
+        document.getElementById('shareRecordsSummaryText').textContent = `${compactRecords.length} سجل + الإحصائية الشاملة`;
+        return fullUrl;
+    }
+
+    function copyManagerShareLink() {
+        const inputEl = document.getElementById('hiddenShareLinkInput');
+        if (!inputEl.value) return;
+        inputEl.select();
+        inputEl.setSelectionRange(0, 999999);
+        try {
+            document.execCommand('copy');
+            notify('تم نسخ الرابط الشامل بنجاح! يمكنك لصقه وإرساله للمدير مباشرة', 'success');
+        } catch (err) {
+            notify('تعذر النسخ التلقائي، يرجى تحديد الرابط ونسخه يدوياً', 'error');
+        }
+    }
+
+    function sendManagerLinkViaWhatsApp() {
+        const rawPhone = document.getElementById('managerWaPhone').value.trim();
+        const shareUrl = document.getElementById('hiddenShareLinkInput').value;
+        const intlPhone = normalizeSaudiPhone(rawPhone);
+
+        if (!intlPhone || intlPhone.length < 10) {
+            notify('يرجى إدخال رقم جوال المدير المباشر بصيغة صحيحة (مثال: 05XXXXXXXX)', 'error');
+            return;
+        }
+
+        localStorage.setItem('school_manager_wa_phone', rawPhone);
+
+        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
+        const delays = records.filter(r => r.type === 'تأخير');
+        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        const absences = records.filter(r => r.type === 'غياب');
+        const perms = records.filter(r => r.type === 'استئذان');
+        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+
+        const schoolTitle = settings.schoolName || 'المدرسة';
+        const managerTitle = settings.principalName ? `سعادة مدير ${schoolTitle} الأستاذ / ${settings.principalName}` : `سعادة مدير ${schoolTitle}`;
+
+        const summaryMsg =
+            `السلام عليكم ورحمة الله وبركاته\n` +
+            `${managerTitle}\n` +
+            `نرفع لسعادتكم التقرير الشامل لحالات الغياب والتأخير والاستئذان المرصودة:\n` +
+            `• إجمالي الحالات: *${records.length}*\n` +
+            `• حالات التأخير: *${delays.length}* (${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة)\n` +
+            `• حالات الغياب: *${absences.length}* (${absences.length * (Number(settings.dailyWorkHours) || 7)} ساعة)\n` +
+            `• حالات الاستئذان: *${perms.length}* (${Math.floor(permMins / 60)} ساعة و ${permMins % 60} دقيقة)\n\n` +
+            `للاطلاع على السجل التفصيلي والإحصائيات الشاملة وطباعتها مباشرة، يرجى فتح الرابط التالي:\n` +
+            `${shareUrl}`;
+
+        const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(summaryMsg)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        closeShareManagerModal();
+        notify('تم فتح واتساب وتجهيز ملخص الإحصائيات والرابط لإرساله للمدير', 'success');
+    }
 
     /* نافذة تأكيد مخصصة بدون استخدام window.confirm */
     function askConfirmation(message, title = 'تأكيد الإجراء', yesLabel = 'موافق', noLabel = 'إلغاء') {
@@ -2328,6 +2789,23 @@
         return h * 60 + m;
     }
 
+    /* اختيار نوع الحركة عبر البطاقات التفاعلية */
+    function selectMovementTile(val) {
+        document.getElementById('inputType').value = val;
+        document.querySelectorAll('#movementTypeTiles .choice-tile').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.val === val);
+        });
+        handleMovementTypeChange();
+    }
+
+    /* اختيار حالة العذر عبر الأزرار التفاعلية */
+    function selectExcusePill(val) {
+        document.getElementById('inputExcuse').value = val;
+        document.querySelectorAll('#excuseChoicePills .excuse-pill-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.excuse === val);
+        });
+    }
+
     /* تبديل الحقول حسب نوع الحركة (تأخير / غياب / استئذان) */
     function handleMovementTypeChange() {
         const type = document.getElementById('inputType').value;
@@ -2345,7 +2823,7 @@
             grpArrival.style.display = 'none';
             grpPermOut.style.display = 'none';
             grpPermRet.style.display = 'none';
-            durLabel.textContent = 'ساعات ودقائق الغياب (يوم كامل تلقائياً)';
+            durLabel.textContent = `مدة الغياب الكامل (${settings.dailyWorkHours || 7} ساعات معتمدة)`;
         } else if (type === 'استئذان') {
             grpArrival.style.display = 'none';
             grpPermOut.style.display = 'flex';
@@ -2355,26 +2833,28 @@
         recalculateDuration();
     }
 
-    /* الحساب التلقائي للساعات والدقائق */
+    /* الحساب التلقائي للساعات والدقائق وفق المعيار التعليمي المعتمد */
     function recalculateDuration() {
         const type = document.getElementById('inputType').value;
         const startMins = parseTimeMinutes(settings.officialStart) ?? 420;
         const endMins = parseTimeMinutes(settings.officialEnd) ?? 810;
+        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
         let totalMins = 0;
 
         if (type === 'تأخير') {
             const arrMins = parseTimeMinutes(document.getElementById('inputArrivalTime').value);
             if (arrMins !== null && arrMins > startMins) {
-                totalMins = arrMins - startMins;
+                totalMins = Math.min(arrMins - startMins, dailyQuotaMins);
             }
         } else if (type === 'غياب') {
-            totalMins = Math.max(0, endMins - startMins);
+            /* يوم الغياب الكامل يساوي نصاب اليوم الدراسي المعتمد في التعليم (7 ساعات = 420 دقيقة افتراضياً) */
+            totalMins = dailyQuotaMins;
         } else if (type === 'استئذان') {
             const outMins = parseTimeMinutes(document.getElementById('inputPermOut').value);
             const retVal = document.getElementById('inputPermReturn').value;
             const retMins = retVal ? parseTimeMinutes(retVal) : endMins;
             if (outMins !== null && retMins !== null && retMins > outMins) {
-                totalMins = retMins - outMins;
+                totalMins = Math.min(retMins - outMins, dailyQuotaMins);
             }
         }
 
@@ -2483,6 +2963,8 @@
         document.getElementById('btnClearName').style.display = 'none';
         document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
         document.getElementById('btnCancelEdit').style.display = 'none';
+        selectMovementTile('تأخير');
+        selectExcusePill('بدون عذر');
         initDefaultDates();
         handleMovementTypeChange();
     }
@@ -2496,7 +2978,7 @@
         document.getElementById('btnClearName').style.display = 'flex';
         document.getElementById('inputRole').value = item.role === '-' ? '' : item.role;
         document.getElementById('inputPhone').value = item.phone || getPersonPhoneFromDirectory(item.name);
-        document.getElementById('inputType').value = item.type;
+        selectMovementTile(item.type);
         document.getElementById('inputDate').value = item.gregDate;
         refreshHijriTag();
 
@@ -2507,7 +2989,7 @@
             document.getElementById('inputPermReturn').value = item.rawPermRet || '';
         }
 
-        document.getElementById('inputExcuse').value = item.excuse;
+        selectExcusePill(item.excuse || 'بدون عذر');
         document.getElementById('inputNotes').value = item.notes || '';
 
         handleMovementTypeChange();
@@ -2586,10 +3068,11 @@
                 ? `<span class="repeat-alert-badge" style="background:#dcfce7; color:#166534; border-color:#86efac;" title="تم إرسال إشعار واتساب"><i class="fa-solid fa-check-double"></i> أُرسل</span>`
                 : '';
             const isChecked = selectedBatchIds.has(r.id) ? 'checked' : '';
+            const hideColStyle = isManagerReadOnlyMode ? 'style="display:none;"' : '';
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="no-print">
+                <td class="no-print manager-hide-col" ${hideColStyle}>
                     <input type="checkbox" class="row-select-chk" ${isChecked} onchange="toggleRecordForBatch(${r.id}, this)" title="تحديد للإرسال الجماعي (الحد الأقصى 10)">
                 </td>
                 <td>${i + 1}</td>
@@ -2604,7 +3087,7 @@
                 <td>${r.totalMinutes} د</td>
                 <td>${safeHtml(r.excuse)}</td>
                 <td style="text-align: right;">${safeHtml(r.notes || '-')}</td>
-                <td class="no-print">
+                <td class="no-print manager-hide-col" ${hideColStyle}>
                     <div class="row-actions">
                         <button type="button" class="action-icon-btn wa" onclick="openWhatsAppForRecord(${r.id})" title="إرسال رسالة واتساب"><i class="fa-brands fa-whatsapp"></i></button>
                         <button type="button" class="action-icon-btn edit" onclick="editRecordById(${r.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
@@ -2629,17 +3112,21 @@
 
     function refreshKPIs() {
         document.getElementById('kpiTotal').textContent = records.length;
+        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
 
         const delays = records.filter(r => r.type === 'تأخير');
         const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        const delayDaysEq = (delayMins / dailyQuotaMins).toFixed(1).replace(/\.0$/, '');
         document.getElementById('kpiDelayCount').textContent = delays.length;
-        document.getElementById('kpiDelayDuration').textContent = `${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة`;
+        document.getElementById('kpiDelayDuration').textContent =
+            `${Math.floor(delayMins / 60)} س و ${delayMins % 60} د` + (delayMins >= dailyQuotaMins ? ` (يعادل ${delayDaysEq} يوم)` : '');
 
         const absences = records.filter(r => r.type === 'غياب');
         const excused = absences.filter(r => r.excuse !== 'بدون عذر').length;
         const unexcused = absences.filter(r => r.excuse === 'بدون عذر').length;
+        const absenceHoursTotal = absences.length * (Number(settings.dailyWorkHours) || 7);
         document.getElementById('kpiAbsenceCount').textContent = absences.length;
-        document.getElementById('kpiAbsenceDetails').textContent = `بعذر: ${excused} | بدون عذر: ${unexcused}`;
+        document.getElementById('kpiAbsenceDetails').textContent = `بعذر: ${excused} | بدون عذر: ${unexcused} (${absenceHoursTotal} ساعة)`;
 
         const perms = records.filter(r => r.type === 'استئذان');
         const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
@@ -3501,7 +3988,7 @@
             .filter(item => item.count >= 2)
             .sort((a, b) => b.count - a.count);
 
-        if (frequentList.length === 0) {
+        if (frequentList.length === 0 || isManagerReadOnlyMode) {
             strip.style.display = 'none';
             return;
         }
@@ -3599,12 +4086,20 @@
     }
 
     function syncSettingsToUI() {
+        const dailyHrs = Number(settings.dailyWorkHours) || 7;
+        const dailyMins = Math.round(dailyHrs * 60);
+
         document.getElementById('hdrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
         document.getElementById('hdrSchoolName').textContent = settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)';
         document.getElementById('hdrStartTime').textContent = settings.officialStart || '07:00';
         document.getElementById('hdrEndTime').textContent = settings.officialEnd || '13:30';
         document.getElementById('badgeStart').textContent = settings.officialStart || '07:00';
         document.getElementById('badgeEnd').textContent = settings.officialEnd || '13:30';
+
+        const badgeQuota = document.getElementById('badgeDailyQuota');
+        const ruleTxt = document.getElementById('ruleDailyHoursText');
+        if (badgeQuota) badgeQuota.textContent = `${dailyHrs} ساعات`;
+        if (ruleTxt) ruleTxt.textContent = `${dailyHrs} ساعات / ${dailyMins} دقيقة`;
 
         document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart || '07:00');
         document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd || '13:30');
@@ -3635,11 +4130,42 @@
     function openSettingsModal() {
         document.getElementById('cfgStart').value = settings.officialStart || '07:00';
         document.getElementById('cfgEnd').value = settings.officialEnd || '13:30';
+        document.getElementById('cfgDailyHours').value = String(settings.dailyWorkHours || 7);
         document.getElementById('cfgEduDept').value = settings.eduDept || '';
         document.getElementById('cfgSchoolName').value = settings.schoolName || '';
         document.getElementById('cfgRecorder').value = settings.recorderName || '';
         document.getElementById('cfgPrincipal').value = settings.principalName || '';
         document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettingsModal() {
+        const startVal = document.getElementById('cfgStart').value;
+        const endVal = document.getElementById('cfgEnd').value;
+        const dailyHoursVal = Number(document.getElementById('cfgDailyHours').value) || 7;
+
+        if (!startVal || !endVal) {
+            notify('يرجى تحديد وقت بداية ونهاية الدوام الرسمي', 'error');
+            return;
+        }
+
+        settings.officialStart = startVal;
+        settings.officialEnd = endVal;
+        settings.dailyWorkHours = dailyHoursVal;
+        settings.eduDept = document.getElementById('cfgEduDept').value.trim() || 'الإدارة العامة للتعليم';
+        settings.schoolName = document.getElementById('cfgSchoolName').value.trim();
+        settings.recorderName = document.getElementById('cfgRecorder').value.trim();
+        settings.principalName = document.getElementById('cfgPrincipal').value.trim();
+
+        persistSettings();
+        syncSettingsToUI();
+        recalculateDuration();
+        refreshKPIs();
+        closeSettingsModal();
+        notify('تم حفظ إعدادات المدرسة ونصاب الساعات بنجاح', 'success');
     }
 
     function closeSettingsModal() {
