@@ -2755,6 +2755,15 @@
                 <input type="text" id="hiddenShareLinkInput" style="position: absolute; left: -9999px;" readonly>
             </div>
 
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 0.65rem 0.9rem; border-radius: 10px;">
+                <span style="font-size: 0.82rem; color: #166534; font-weight: 800;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> هل تريد رابطاً قصيراً جداً (سطر واحد) لإرساله؟
+                </span>
+                <button type="button" class="btn btn-teal btn-sm" id="btnShortenLink" onclick="shortenManagerShareLink()">
+                    <i class="fa-solid fa-compress"></i> تقصير الرابط الآن
+                </button>
+            </div>
+
             <div id="shareHostWarning" style="display: none; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 0.6rem 0.85rem; border-radius: 8px; font-size: 0.79rem;">
                 <i class="fa-solid fa-triangle-exclamation"></i> <strong>ملاحظة هامة:</strong> أنت تفتح البرنامج حالياً كملف محلي على جهازك؛ لكي يتمكن المدير من فتح الرابط عبر الإنترنت من جواله، تأكد من رفع الملف على استضافة مجانية مثل <strong>GitHub Pages</strong> وفتح الرابط من هناك قبل النسخ.
             </div>
@@ -3138,13 +3147,21 @@
         };
 
         const jsonStr = JSON.stringify(payload);
-        const encoded = encodeUtf8ToUrlSafeBase64(jsonStr);
+        const encoded = (typeof LZString !== 'undefined')
+            ? LZString.compressToEncodedURIComponent(jsonStr)
+            : encodeUtf8ToUrlSafeBase64(jsonStr);
         const baseUrl = window.location.href.split('#')[0].split('?')[0];
         const shareUrl = `${baseUrl}#r=${encoded}`;
 
         document.getElementById('shareRecordsSummaryText').textContent = `${targetRecords.length} سجل`;
         document.getElementById('generatedManagerLinkBox').textContent = shareUrl;
         document.getElementById('hiddenShareLinkInput').value = shareUrl;
+
+        const btnShorten = document.getElementById('btnShortenLink');
+        if (btnShorten) {
+            btnShorten.disabled = false;
+            btnShorten.innerHTML = '<i class="fa-solid fa-compress"></i> تقصير الرابط الآن';
+        }
 
         const hostWarn = document.getElementById('shareHostWarning');
         if (window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:')) {
@@ -3155,25 +3172,46 @@
         return shareUrl;
     }
 
-    function openShareManagerModal() {
-        generateManagerShareLink();
-        document.getElementById('shareManagerModal').classList.add('open');
-    }
+    async function shortenManagerShareLink() {
+        const longUrl = document.getElementById('hiddenShareLinkInput').value || generateManagerShareLink();
+        const btn = document.getElementById('btnShortenLink');
+        if (window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:')) {
+            notifyToast('تقصير الرابط يعمل تلقائياً بعد رفع الملف على الاستضافة (مثل GitHub Pages)', 'error');
+            return;
+        }
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التقصير...';
 
-    function closeShareManagerModal() {
-        document.getElementById('shareManagerModal').classList.remove('open');
-    }
-
-    function copyManagerShareLink() {
-        const input = document.getElementById('hiddenShareLinkInput');
-        if (!input || !input.value) return;
-        input.select();
-        input.setSelectionRange(0, 99999);
         try {
-            document.execCommand('copy');
-            notifyToast('تم نسخ رابط التقرير الشامل بنجاح', 'success');
+            const res = await fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`);
+            if (res.ok) {
+                const shortUrl = (await res.text()).trim();
+                if (shortUrl.startsWith('http')) {
+                    document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
+                    document.getElementById('hiddenShareLinkInput').value = shortUrl;
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> تم تقصير الرابط';
+                    notifyToast('تم تقصير الرابط بنجاح! يمكنك نسخه أو إرساله الآن', 'success');
+                    return;
+                }
+            }
+            throw new Error('fallback');
         } catch (e) {
-            notifyToast('تعذر النسخ التلقائي، يرجى تحديد الرابط ونسخه يدوياً', 'error');
+            try {
+                const res2 = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
+                if (res2.ok) {
+                    const shortUrl2 = (await res2.text()).trim();
+                    if (shortUrl2.startsWith('http')) {
+                        document.getElementById('generatedManagerLinkBox').textContent = shortUrl2;
+                        document.getElementById('hiddenShareLinkInput').value = shortUrl2;
+                        btn.innerHTML = '<i class="fa-solid fa-check"></i> تم تقصير الرابط';
+                        notifyToast('تم تقصير الرابط بنجاح!', 'success');
+                        return;
+                    }
+                }
+            } catch (e2) {}
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-compress"></i> تقصير الرابط الآن';
+            notifyToast('تعذر الاتصال بخدمة التقصير حالياً، الرابط المضغوط جاهز للنسخ والإرسال مباشرة', 'error');
         }
     }
 
@@ -4667,7 +4705,7 @@
         reader.onload = (e) => {
             const img = new Image();
             img.onload = () => {
-                const maxDim = 150;
+                const maxDim = 96;
                 let w = img.width;
                 let h = img.height;
                 if (w > maxDim || h > maxDim) {
@@ -4683,11 +4721,13 @@
                 canvas.width = w;
                 canvas.height = h;
                 const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
-                settings.logoDataUrl = canvas.toDataURL('image/png', 0.85);
+                settings.logoDataUrl = canvas.toDataURL('image/jpeg', 0.72);
                 persistSettings();
                 syncSettingsToScreen();
-                notifyToast('تم تحديث الشعار وحفظه بنجاح', 'success');
+                notifyToast('تم تحديث الشعار وحفظه بحجم خفيف للنقل في الرابط', 'success');
             };
             img.src = e.target.result;
         };
