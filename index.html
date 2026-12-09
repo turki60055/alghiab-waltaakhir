@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام رصد الغياب والتأخير والاستئذان المدرسي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <header class="app-header no-print">
+        <div class="header-container">
+            <div class="brand-info">
+                <div class="brand-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <div>
+                    <h1 id="uiSchoolName">نظام رصد الغياب والتأخير والاستئذان</h1>
+                    <p id="uiSubTitle">الإدارة المدرسية • السجل الذكي للمتابعة اليومية والتقارير</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div id="excelSyncBadge" class="sync-badge disconnected" title="حالة الربط المباشر مع ملف Excel">
+                    <span class="dot"></span>
+                    <span id="syncStatusText">غير مرتبط بملف Excel</span>
+                </div>
+                <button class="btn btn-outline" onclick="openSettingsModal()" title="إعدادات الدوام والبيانات">
+                    <i class="fa-solid fa-gear"></i> <span>الإعدادات</span>
+                </button>
+                <button class="btn btn-primary" onclick="printReport()">
+                    <i class="fa-solid fa-print"></i> <span>طباعة التقرير</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="print-header only-print">
+        <div class="print-header-right">
+            <div>المملكة العربية السعودية</div>
+            <div>وزارة التعليم</div>
+            <div id="printEduDept">الإدارة العامة للتعليم</div>
+            <div id="printSchoolName">المدرسة: ........................................</div>
+        </div>
+        <div class="print-header-center">
+            <img id="printLogoImg" src="" alt="شعار المدرسة" style="display: none;">
+            <div id="printDefaultEmblem" class="print-emblem"><i class="fa-solid fa-school"></i></div>
+            <h2>سجل متابعة الغياب والتأخير والاستئذان</h2>
+            <p id="printReportPeriod">الفترة: جميع السجلات المسجلة</p>
+        </div>
+        <div class="print-header-left">
+            <div>تاريخ الطباعة: <span id="printDateStr"></span></div>
+            <div>بداية الدوام الرسمي: <span id="printOfficialStart">07:00</span></div>
+            <div>نهاية الدوام الرسمي: <span id="printOfficialEnd">13:30</span></div>
+        </div>
+    </div>
+
+    <main class="main-container">
+        <section class="excel-control-bar no-print">
+            <div class="excel-info">
+                <i class="fa-solid fa-file-excel excel-icon"></i>
+                <div>
+                    <h3>المزامنة المباشرة مع ملف Excel (.xlsx)</h3>
+                    <p id="excelFileInfoText">اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.</p>
+                </div>
+            </div>
+            <div class="excel-buttons">
+                <button id="btnLinkExcel" class="btn btn-success" onclick="linkNewOrExistingExcel()">
+                    <i class="fa-solid fa-link"></i> ربط ملف Excel جديد/موجود
+                </button>
+                <button id="btnUnlinkExcel" class="btn btn-danger-outline" onclick="unlinkExcelFile()" style="display: none;">
+                    <i class="fa-solid fa-link-slash"></i> فك الارتباط
+                </button>
+                <button class="btn btn-secondary" onclick="exportToExcelStandalone()">
+                    <i class="fa-solid fa-download"></i> تصدير Excel مستقل
+                </button>
+                <label class="btn btn-info-outline file-upload-btn">
+                    <i class="fa-solid fa-upload"></i> استعادة من Excel
+                    <input type="file" id="restoreExcelInput" accept=".xlsx, .xls" onchange="restoreFromExcel(event)" hidden>
+                </label>
+            </div>
+        </section>
+
+        <section class="stats-grid">
+            <div class="stat-card stat-total">
+                <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+                <div class="stat-details">
+                    <span class="stat-label">إجمالي الحالات</span>
+                    <strong class="stat-value" id="statTotalRecords">0</strong>
+                </div>
+            </div>
+            <div class="stat-card stat-delay">
+                <div class="stat-icon"><i class="fa-solid fa-user-clock"></i></div>
+                <div class="stat-details">
+                    <span class="stat-label">حالات التأخير</span>
+                    <strong class="stat-value" id="statDelayCount">0</strong>
+                    <small id="statTotalDelayDuration">0 ساعة و 0 دقيقة</small>
+                </div>
+            </div>
+            <div class="stat-card stat-absence">
+                <div class="stat-icon"><i class="fa-solid fa-user-xmark"></i></div>
+                <div class="stat-details">
+                    <span class="stat-label">حالات الغياب</span>
+                    <strong class="stat-value" id="statAbsenceCount">0</strong>
+                    <small id="statAbsenceSplit">بعذر: 0 | بدون عذر: 0</small>
+                </div>
+            </div>
+            <div class="stat-card stat-permission">
+                <div class="stat-icon"><i class="fa-solid fa-door-open"></i></div>
+                <div class="stat-details">
+                    <span class="stat-label">حالات الاستئذان</span>
+                    <strong class="stat-value" id="statPermissionCount">0</strong>
+                    <small id="statTotalPermissionDuration">0 ساعة و 0 دقيقة</small>
+                </div>
+            </div>
+        </section>
+
+        <section class="card form-section no-print">
+            <div class="card-header">
+                <h2><i class="fa-solid fa-pen-to-square"></i> تسجيل حركة جديدة (تأخير / غياب / استئذان)</h2>
+                <span class="badge-time">بداية الدوام المعتمدة: <strong id="formOfficialStartBadge">07:00</strong> | نهاية الدوام: <strong id="formOfficialEndBadge">13:30</strong></span>
+            </div>
+            <form id="recordForm" onsubmit="handleRecordSubmit(event)">
+                <input type="hidden" id="editRecordId" value="">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="personName">اسم الموظف / الطالب <span class="req">*</span></label>
+                        <input type="text" id="personName" list="savedNamesList" placeholder="اكتب الاسم الرباعي أو اختر..." required>
+                        <datalist id="savedNamesList"></datalist>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="personRole">الصفة / الوظيفة / الصف</label>
+                        <input type="text" id="personRole" placeholder="مثال: معلم / إداري / الصف الثالث">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recordType">نوع الحركة <span class="req">*</span></label>
+                        <select id="recordType" onchange="onRecordTypeChange()" required>
+                            <option value="تأخير">تأخير صباحي</option>
+                            <option value="غياب">غياب كامل</option>
+                            <option value="استئذان">استئذان أثناء الدوام</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recordDate">التاريخ (ميلادي / هجري تلقائي) <span class="req">*</span></label>
+                        <div class="date-dual-box">
+                            <input type="date" id="recordDate" onchange="updateHijriPreview()" required>
+                            <span id="hijriDatePreview" class="hijri-tag">--/--/---- هـ</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="actualArrivalGroup">
+                        <label for="actualArrivalTime">وقت الحضور الفعلي <span class="req">*</span></label>
+                        <input type="time" id="actualArrivalTime" onchange="calculateAutoDurations()">
+                        <small class="hint">يُقارن تلقائياً بوقت بداية الدوام (<span class="ref-start">07:00</span>)</small>
+                    </div>
+
+                    <div class="form-group" id="permissionOutGroup" style="display: none;">
+                        <label for="permissionOutTime">وقت الخروج للاستئذان <span class="req">*</span></label>
+                        <input type="time" id="permissionOutTime" onchange="calculateAutoDurations()">
+                    </div>
+
+                    <div class="form-group" id="permissionReturnGroup" style="display: none;">
+                        <label for="permissionReturnTime">وقت العودة (أو نهاية الدوام)</label>
+                        <input type="time" id="permissionReturnTime" onchange="calculateAutoDurations()">
+                        <small class="hint">اتركه فارغاً ليُحتسب حتى نهاية الدوام (<span class="ref-end">13:30</span>)</small>
+                    </div>
+
+                    <div class="form-group auto-calc-box">
+                        <label id="calcResultLabel">مدة التأخير المحتسبة تلقائياً</label>
+                        <div class="calc-display">
+                            <div class="calc-unit">
+                                <span id="calcHours">0</span>
+                                <small>ساعة</small>
+                            </div>
+                            <span class="calc-sep">:</span>
+                            <div class="calc-unit">
+                                <span id="calcMinutes">0</span>
+                                <small>دقيقة</small>
+                            </div>
+                            <div class="calc-total-mins">
+                                (<span id="calcTotalMinutes">0</span> دقيقة إجمالاً)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="excuseStatus">حالة العذر</label>
+                        <select id="excuseStatus">
+                            <option value="بدون عذر">بدون عذر</option>
+                            <option value="بعذر مقبول">بعذر مقبول</option>
+                            <option value="عذر طبي">عذر طبي</option>
+                            <option value="مهمة رسمية">مهمة رسمية</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group form-group-wide">
+                        <label for="recordNotes">ملاحظات إضافية</label>
+                        <input type="text" id="recordNotes" placeholder="أدخل أي تفاصيل أو مبررات إضافية...">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg" id="btnSubmitForm">
+                        <i class="fa-solid fa-plus-circle"></i> حفظ وتسجيل الحركة
+                    </button>
+                    <button type="button" class="btn btn-outline" id="btnCancelEdit" onclick="resetForm()" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i> إلغاء التعديل
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card filter-section no-print">
+            <div class="filter-grid">
+                <div class="filter-item">
+                    <label><i class="fa-solid fa-magnifying-glass"></i> بحث بالاسم أو الملاحظات</label>
+                    <input type="text" id="searchInput" oninput="renderTable()" placeholder="ابحث هنا...">
+                </div>
+                <div class="filter-item">
+                    <label><i class="fa-solid fa-filter"></i> تصفية حسب النوع</label>
+                    <select id="filterType" onchange="renderTable()">
+                        <option value="الكل">جميع الحالات</option>
+                        <option value="تأخير">التأخير فقط</option>
+                        <option value="غياب">الغياب فقط</option>
+                        <option value="استئذان">الاستئذان فقط</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label><i class="fa-solid fa-calendar-day"></i> من تاريخ</label>
+                    <input type="date" id="filterDateFrom" onchange="renderTable()">
+                </div>
+                <div class="filter-item">
+                    <label><i class="fa-solid fa-calendar-day"></i> إلى تاريخ</label>
+                    <input type="date" id="filterDateTo" onchange="renderTable()">
+                </div>
+                <div class="filter-item filter-actions">
+                    <button class="btn btn-outline" onclick="clearFilters()">
+                        <i class="fa-solid fa-rotate-right"></i> إعادة ضبط الفلتر
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card table-section">
+            <div class="card-header no-print">
+                <h2><i class="fa-solid fa-table-list"></i> سجل المتابعة التفصيلي (<span id="visibleRowsCount">0</span>)</h2>
+                <button class="btn btn-danger-outline btn-sm" onclick="clearAllRecords()">
+                    <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table id="recordsTable">
+                    <thead>
+                        <tr>
+                            <th>م</th>
+                            <th>الاسم</th>
+                            <th>الصفة / الصف</th>
+                            <th>نوع الحركة</th>
+                            <th>التاريخ الهجري</th>
+                            <th>التاريخ الميلادي</th>
+                            <th>الوقت الفعلي</th>
+                            <th>الساعات</th>
+                            <th>الدقائق</th>
+                            <th>إجمالي الدقائق</th>
+                            <th>حالة العذر</th>
+                            <th>ملاحظات</th>
+                            <th class="no-print">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody"></tbody>
+                </table>
+            </div>
+            <div id="emptyStateBox" class="empty-state" style="display: none;">
+                <i class="fa-regular fa-folder-open"></i>
+                <p>لا توجد سجلات مطابقة للعرض حالياً.</p>
+            </div>
+        </section>
+
+        <div class="print-footer only-print">
+            <div class="sign-box">
+                <span>الموظف المختص بالرصد</span>
+                <strong id="printRecorderName">....................................</strong>
+                <div class="sign-line">التوقيع: ..........................</div>
+            </div>
+            <div class="sign-box">
+                <span>يعتمد / مدير المدرسة</span>
+                <strong id="printPrincipalName">....................................</strong>
+                <div class="sign-line">التوقيع والختم: ...................</div>
+            </div>
+        </div>
+    </main>
+
+    <div id="settingsModal" class="modal no-print">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-sliders"></i> إعدادات الدوام الرسمي وبيانات المدرسة</h3>
+                <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-grid">
+                    <div class="form-group">
+                        <label>وقت بداية الدوام الرسمي <span class="req">*</span></label>
+                        <input type="time" id="setOfficialStart" value="07:00">
+                    </div>
+                    <div class="form-group">
+                        <label>وقت نهاية الدوام الرسمي <span class="req">*</span></label>
+                        <input type="time" id="setOfficialEnd" value="13:30">
+                    </div>
+                    <div class="form-group">
+                        <label>اسم المدرسة / الجهة</label>
+                        <input type="text" id="setSchoolName" placeholder="مثال: مدرسة المغيرة بن شعبة المتوسطة والثانوية">
+                    </div>
+                    <div class="form-group">
+                        <label>الإدارة التعليمية</label>
+                        <input type="text" id="setEduDept" placeholder="مثال: الإدارة العامة للتعليم بمنطقة نجران">
+                    </div>
+                    <div class="form-group">
+                        <label>اسم الموظف المختص بالرصد</label>
+                        <input type="text" id="setRecorderName" placeholder="اسم الموظف الإداري">
+                    </div>
+                    <div class="form-group">
+                        <label>اسم مدير / مديرة المدرسة</label>
+                        <input type="text" id="setPrincipalName" placeholder="اسم مدير المدرسة">
+                    </div>
+                    <div class="form-group form-group-wide">
+                        <label>شعار المدرسة للطباعة (اختياري)</label>
+                        <input type="file" id="setLogoInput" accept="image/*" onchange="handleLogoUpload(event)">
+                        <div id="logoPreviewContainer" style="margin-top: 8px; display: none;">
+                            <img id="settingsLogoPreview" src="" alt="معاينة الشعار" style="max-height: 60px; border-radius: 6px;">
+                            <button type="button" class="btn btn-sm btn-danger-outline" onclick="removeLogo()">إزالة الشعار</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveSettings()">
+                    <i class="fa-solid fa-check"></i> حفظ الإعدادات
+                </button>
+                <button class="btn btn-outline" onclick="closeSettingsModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container no-print"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
