@@ -2780,7 +2780,7 @@
     let batchTimerId = null;
     let isManagerReadOnlyMode = false;
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function bootApplication() {
         loadFromStorage();
         const loadedFromShareLink = checkAndLoadSharedManagerLink();
 
@@ -2803,6 +2803,13 @@
                 closeSmartDropdown();
             }
         });
+    }
+
+    document.addEventListener('DOMContentLoaded', bootApplication);
+    window.addEventListener('hashchange', () => {
+        if (checkAndLoadSharedManagerLink()) {
+            renderStandaloneManagerReport();
+        }
     });
 
     /* =========================================================
@@ -2810,18 +2817,55 @@
        ========================================================= */
     let sharedReportMeta = { generatedAt: '' };
 
+    function decodeReportPayloadFromUrl() {
+        const sources = [
+            window.location.hash || '',
+            window.location.search || '',
+            window.location.href || ''
+        ];
+
+        let rawToken = '';
+        for (const src of sources) {
+            const match = src.match(/(?:#|\?|&)report=([^&\s]+)/);
+            if (match && match[1]) {
+                rawToken = match[1];
+                break;
+            }
+        }
+        if (!rawToken) return null;
+
+        /* تنظيف الرموز التي قد تضيفها متصفحات الجوال أو واتساب */
+        const cleanToken = rawToken.replace(/\s+/g, '');
+        const candidates = [cleanToken];
+        try {
+            const decodedOnce = decodeURIComponent(cleanToken);
+            if (decodedOnce !== cleanToken) candidates.push(decodedOnce);
+        } catch (e) {}
+
+        for (const token of candidates) {
+            if (typeof LZString !== 'undefined') {
+                try {
+                    const decompressed = LZString.decompressFromEncodedURIComponent(token);
+                    if (decompressed) {
+                        const parsed = JSON.parse(decompressed);
+                        if (parsed && Array.isArray(parsed.records)) return parsed;
+                    }
+                } catch (e) {}
+            }
+            try {
+                const parsedPlain = JSON.parse(decodeURIComponent(token));
+                if (parsedPlain && Array.isArray(parsedPlain.records)) return parsedPlain;
+            } catch (e) {}
+        }
+        return null;
+    }
+
     function checkAndLoadSharedManagerLink() {
         try {
-            const hash = window.location.hash || '';
-            if (!hash.startsWith('#report=')) return false;
+            const hasReportParam = /(?:^|[#?&])report=/.test(window.location.href);
+            if (!hasReportParam) return false;
 
-            const compressed = hash.slice('#report='.length);
-            if (!compressed || typeof LZString === 'undefined') return false;
-
-            const jsonStr = LZString.decompressFromEncodedURIComponent(compressed);
-            if (!jsonStr) return false;
-
-            const payload = JSON.parse(jsonStr);
+            const payload = decodeReportPayloadFromUrl();
             if (payload && Array.isArray(payload.records)) {
                 records = payload.records;
                 sharedReportMeta.generatedAt = payload.generatedAt || '';
@@ -3029,43 +3073,43 @@
         const scope = document.getElementById('shareScopeSelect').value;
         const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
 
-        const compactRecords = targetRecords.map(r => ({
-            id: r.id,
-            name: r.name,
-            role: r.role,
-            category: resolveRecordCategory(r),
-            type: r.type,
-            gregDate: r.gregDate,
-            hijriDate: r.hijriDate,
-            actualTimeText: r.actualTimeText,
-            hours: r.hours,
-            minutes: r.minutes,
-            totalMinutes: r.totalMinutes,
-            excuse: r.excuse,
-            notes: r.notes
-        }));
+        /* ضغط المفاتيح لتقليل طول الرابط وجعله متوافقاً تماماً مع جميع الجوالات وواتساب */
+        const compactRecords = targetRecords.map(r => [
+            r.name || '',
+            r.role || '-',
+            resolveRecordCategory(r) === 'طالب' ? 's' : 'e',
+            r.type || '',
+            r.gregDate || '',
+            r.hijriDate || '',
+            r.actualTimeText || '-',
+            Number(r.hours) || 0,
+            Number(r.minutes) || 0,
+            Number(r.totalMinutes) || 0,
+            r.excuse || 'بدون عذر',
+            r.notes || ''
+        ]);
 
         const nowStr = new Date().toISOString().slice(0, 10);
         const payload = {
-            generatedAt: `${toHijriNumeric(nowStr)} (${nowStr})`,
-            settings: {
-                eduDept: settings.eduDept,
-                schoolName: settings.schoolName,
-                recorderName: settings.recorderName,
-                principalName: settings.principalName,
-                officialStart: settings.officialStart,
-                officialEnd: settings.officialEnd,
-                dailyWorkHours: settings.dailyWorkHours
-            },
-            records: compactRecords
+            g: `${toHijriNumeric(nowStr)} (${nowStr})`,
+            s: [
+                settings.eduDept || '',
+                settings.schoolName || '',
+                settings.recorderName || '',
+                settings.principalName || '',
+                settings.officialStart || '07:00',
+                settings.officialEnd || '13:30',
+                Number(settings.dailyWorkHours) || 7
+            ],
+            r: compactRecords
         };
 
         const jsonPayload = JSON.stringify(payload);
         const compressed = (typeof LZString !== 'undefined')
             ? LZString.compressToEncodedURIComponent(jsonPayload)
             : encodeURIComponent(jsonPayload);
-        const baseUrl = window.location.href.split('#')[0];
-        const fullUrl = `${baseUrl}#report=${compressed}`;
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const fullUrl = `${baseUrl}?report=${compressed}#report=${compressed}`;
 
         document.getElementById('generatedManagerLinkBox').textContent = fullUrl;
         document.getElementById('hiddenShareLinkInput').value = fullUrl;
