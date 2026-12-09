@@ -3111,6 +3111,34 @@
         return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
+    function openShareManagerModal() {
+        generateManagerShareLink();
+        document.getElementById('shareManagerModal').classList.add('open');
+    }
+
+    function closeShareManagerModal() {
+        document.getElementById('shareManagerModal').classList.remove('open');
+    }
+
+    function copyManagerShareLink() {
+        const inputEl = document.getElementById('hiddenShareLinkInput');
+        if (!inputEl.value) generateManagerShareLink();
+        inputEl.select();
+        inputEl.setSelectionRange(0, 99999);
+        try {
+            document.execCommand('copy');
+            notifyToast('تم نسخ الرابط الشامل بنجاح! يمكنك لصقه وإرساله للمدير', 'success');
+        } catch (err) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(inputEl.value).then(() => {
+                    notifyToast('تم نسخ الرابط الشامل بنجاح!', 'success');
+                }).catch(() => {
+                    notifyToast('يرجى تحديد الرابط ونسخه يدوياً', 'error');
+                });
+            }
+        }
+    }
+
     function generateManagerShareLink() {
         const scope = document.getElementById('shareScopeSelect').value;
         const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
