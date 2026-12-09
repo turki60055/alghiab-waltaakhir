@@ -2796,7 +2796,7 @@
         const href = window.location.href || '';
         const search = window.location.search || '';
         const hash = window.location.hash || '';
-        return /[?&#]report=/.test(href) || search.includes('report=') || hash.includes('report=');
+        return /[?&#](?:report|r)=/.test(href) || search.includes('report=') || hash.includes('report=') || hash.includes('r=');
     }
 
     if (hasSharedReportIndicator()) {
@@ -2814,74 +2814,39 @@
             return;
         }
 
-        initDefaultDates();
-        syncSettingsToUI();
-        handleMovementTypeChange();
+        document.documentElement.classList.remove('is-report-mode');
+        initializeFormDefaults();
+        syncSettingsToScreen();
+        selectMovementTile('تأخير');
         renderRecordsTable();
-        refreshKPIs();
-        refreshDatalist();
-
-        /* إغلاق القائمة المنسدلة للأسماء عند النقر خارجها */
-        document.addEventListener('click', (e) => {
-            const container = document.getElementById('smartNameContainer');
-            if (container && !container.contains(e.target)) {
-                closeSmartDropdown();
-            }
-        });
+        refreshKpis();
+        updateBulkCounterUI();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootApplication);
-    } else {
-        bootApplication();
-    }
-    window.addEventListener('pageshow', () => {
-        if (hasSharedReportIndicator() || checkAndLoadSharedManagerLink()) {
-            document.documentElement.classList.add('is-report-mode');
-            renderStandaloneManagerReport();
-        }
-    });
-    window.addEventListener('hashchange', () => {
-        if (hasSharedReportIndicator() || checkAndLoadSharedManagerLink()) {
-            document.documentElement.classList.add('is-report-mode');
-            renderStandaloneManagerReport();
-        }
-    });
-
-    /* =========================================================
-       ميزة مشاركة الرابط الشامل للمدير المباشر (توليد وقراءة التقرير المستقل)
-       ========================================================= */
     let sharedReportMeta = { generatedAt: '' };
 
-    function normalizeDecodedPayload(raw) {
-        if (!raw || typeof raw !== 'object') return null;
+    function normalizeDecodedPayload(parsed) {
+        if (!parsed || typeof parsed !== 'object') return null;
 
-        /* دعم التنسيق المضغوط الجديد (g, s, r) */
-        if (Array.isArray(raw.r)) {
-            const mappedRecords = raw.r.map((row, idx) => {
-                if (Array.isArray(row)) {
-                    return {
-                        id: Date.now() + idx,
-                        name: row[0] || '',
-                        role: row[1] || '-',
-                        category: row[2] === 's' ? 'طالب' : 'موظف',
-                        type: row[3] || 'تأخير',
-                        gregDate: row[4] || '',
-                        hijriDate: row[5] || '',
-                        actualTimeText: row[6] || '-',
-                        hours: Number(row[7]) || 0,
-                        minutes: Number(row[8]) || 0,
-                        totalMinutes: Number(row[9]) || 0,
-                        excuse: row[10] || 'بدون عذر',
-                        notes: row[11] || ''
-                    };
-                }
-                return row;
-            });
-
-            const sArr = Array.isArray(raw.s) ? raw.s : [];
+        if (Array.isArray(parsed.r)) {
+            const sArr = Array.isArray(parsed.s) ? parsed.s : [];
+            const mappedRecords = parsed.r.map((row, idx) => ({
+                id: Date.now() + idx,
+                name: String(row[0] || ''),
+                role: String(row[1] || '-'),
+                category: row[2] === 's' ? 'طالب' : 'موظف',
+                type: String(row[3] || 'تأخير'),
+                gregDate: String(row[4] || ''),
+                hijriDate: String(row[5] || ''),
+                actualTimeText: String(row[6] || '-'),
+                hours: Number(row[7]) || 0,
+                minutes: Number(row[8]) || 0,
+                totalMinutes: Number(row[9]) || 0,
+                excuse: String(row[10] || 'بدون عذر'),
+                notes: String(row[11] || '')
+            }));
             return {
-                generatedAt: raw.g || '',
+                generatedAt: parsed.g || '',
                 settings: {
                     eduDept: sArr[0] || '',
                     schoolName: sArr[1] || '',
@@ -2895,12 +2860,110 @@
             };
         }
 
-        /* دعم التنسيق السابق الكامل (records, settings) */
-        if (Array.isArray(raw.records)) {
-            return raw;
+        if (Array.isArray(parsed.records)) {
+            return {
+                generatedAt: parsed.generatedAt || '',
+                settings: parsed.settings || {},
+                records: parsed.records
+            };
         }
 
         return null;
+    }
+
+    function renderStandaloneManagerReport() {
+        const nowStr = new Date().toISOString().slice(0, 10);
+        document.getElementById('mgrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
+        document.getElementById('mgrSchoolName').textContent = settings.schoolName || 'المدرسة';
+        document.getElementById('mgrReportDate').textContent = sharedReportMeta.generatedAt || `${toHijriNumeric(nowStr)} (${nowStr})`;
+        document.getElementById('mgrShiftTime').textContent = `${settings.officialStart} - ${settings.officialEnd}`;
+        document.getElementById('mgrDailyQuota').textContent = `${Number(settings.dailyWorkHours) || 7} ساعات`;
+        document.getElementById('mgrRecorderSign').textContent = settings.recorderName || '........................................';
+        document.getElementById('mgrPrincipalSign').textContent = settings.principalName || '........................................';
+
+        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
+        const total = records.length;
+        const delays = records.filter(r => r.type === 'تأخير');
+        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        const absences = records.filter(r => r.type === 'غياب');
+        const absEx = absences.filter(r => r.excuse !== 'بدون عذر').length;
+        const absNoEx = absences.filter(r => r.excuse === 'بدون عذر').length;
+        const perms = records.filter(r => r.type === 'استئذان');
+        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+
+        document.getElementById('mgrSummaryCards').innerHTML = `
+            <div class="mgr-stat-box">
+                <div class="lbl">إجمالي الحالات</div>
+                <div class="num">${total}</div>
+                <div class="sub">حركة مرصودة</div>
+            </div>
+            <div class="mgr-stat-box">
+                <div class="lbl">التأخير الصباحي</div>
+                <div class="num" style="color:#b45309;">${delays.length}</div>
+                <div class="sub">${Math.floor(delayMins / 60)} س و ${delayMins % 60} د (${(delayMins / dailyQuotaMins).toFixed(1)} يوم)</div>
+            </div>
+            <div class="mgr-stat-box">
+                <div class="lbl">الغياب الكامل</div>
+                <div class="num" style="color:#b91c1c;">${absences.length}</div>
+                <div class="sub">بعذر: ${absEx} | بدون عذر: ${absNoEx}</div>
+            </div>
+            <div class="mgr-stat-box">
+                <div class="lbl">الاستئذان</div>
+                <div class="num" style="color:#4338ca;">${perms.length}</div>
+                <div class="sub">${Math.floor(permMins / 60)} س و ${permMins % 60} د</div>
+            </div>
+        `;
+
+        const personMap = {};
+        records.forEach(r => {
+            if (!personMap[r.name]) {
+                personMap[r.name] = { name: r.name, role: r.role || '-', abs: 0, del: 0, perm: 0, totalMins: 0 };
+            }
+            const item = personMap[r.name];
+            if (r.type === 'غياب') item.abs++;
+            else if (r.type === 'تأخير') item.del++;
+            else if (r.type === 'استئذان') item.perm++;
+            item.totalMins += Number(r.totalMinutes) || 0;
+        });
+
+        const personList = Object.values(personMap);
+        const perPersonBody = document.getElementById('mgrPerPersonBody');
+        if (personList.length === 0) {
+            perPersonBody.innerHTML = `<tr><td colspan="7" style="padding:1.2rem; color:#64748b;">لا توجد بيانات لعرضها في هذا التقرير.</td></tr>`;
+        } else {
+            perPersonBody.innerHTML = personList.map((p, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td style="text-align:right; font-weight:800;">${escapeHtml(p.name)}</td>
+                    <td>${escapeHtml(p.role)}</td>
+                    <td><strong>${p.abs}</strong></td>
+                    <td><strong>${p.del}</strong></td>
+                    <td><strong>${p.perm}</strong></td>
+                    <td><strong>${Math.floor(p.totalMins / 60)} س و ${p.totalMins % 60} د</strong></td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('mgrTotalRowsCount').textContent = records.length;
+        const detailedBody = document.getElementById('mgrDetailedBody');
+        if (records.length === 0) {
+            detailedBody.innerHTML = `<tr><td colspan="10" style="padding:1.2rem; color:#64748b;">لا توجد حركات مسجلة في هذا الرابط.</td></tr>`;
+        } else {
+            detailedBody.innerHTML = records.map((r, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td style="text-align:right; font-weight:800;">${escapeHtml(r.name)}</td>
+                    <td>${escapeHtml(r.role || '-')}</td>
+                    <td><span class="badge-type badge-${r.type}">${r.type}</span></td>
+                    <td>${escapeHtml(r.hijriDate)}</td>
+                    <td>${escapeHtml(r.gregDate)}</td>
+                    <td>${escapeHtml(r.actualTimeText)}</td>
+                    <td><strong>${r.hours} : ${String(r.minutes).padStart(2, '0')}</strong></td>
+                    <td>${escapeHtml(r.excuse)}</td>
+                    <td style="text-align:right;">${escapeHtml(r.notes || '-')}</td>
+                </tr>
+            `).join('');
+        }
     }
 
     function decodeReportPayloadFromUrl() {
@@ -2912,7 +2975,7 @@
 
         let rawToken = '';
         for (const src of sources) {
-            const match = src.match(/(?:#|\?|&)report=([^&#\s]+)/);
+            const match = src.match(/(?:#|\?|&)(?:report|r)=([^&#\s]+)/);
             if (match && match[1]) {
                 rawToken = match[1];
                 break;
@@ -2931,6 +2994,22 @@
         } catch (e) {}
 
         for (const token of candidates) {
+            /* 1. محاولة فك Base64 الآمن للروابط (المعتمد الجديد المقاوم للتغيير في واتساب والمتصفحات) */
+            try {
+                let b64 = token.replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4 !== 0) b64 += '=';
+                const binaryStr = atob(b64);
+                const bytes = new Uint8Array(binaryStr.length);
+                for (let i = 0; i < binaryStr.length; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const utf8Json = new TextDecoder('utf-8').decode(bytes);
+                const parsedB64Direct = JSON.parse(utf8Json);
+                const normB64Direct = normalizeDecodedPayload(parsedB64Direct);
+                if (normB64Direct) return normB64Direct;
+            } catch (e) {}
+
+            /* 2. محاولة فك ضغط LZString بجميع صيغه */
             if (typeof LZString !== 'undefined') {
                 try {
                     const decompressed = LZString.decompressFromEncodedURIComponent(token);
@@ -2941,7 +3020,6 @@
                     }
                 } catch (e) {}
                 try {
-                    /* بديل في حال قام متصفح الجوال باستبدال علامة + بمسافة أو تشفير Base64 */
                     const decompressedB64 = LZString.decompressFromBase64(token.replace(/-/g, '+').replace(/_/g, '/'));
                     if (decompressedB64) {
                         const parsedB64 = JSON.parse(decompressedB64);
@@ -2950,6 +3028,8 @@
                     }
                 } catch (e) {}
             }
+
+            /* 3. محاولة فك JSON مباشر */
             try {
                 const parsedPlain = JSON.parse(decodeURIComponent(token));
                 const normalizedPlain = normalizeDecodedPayload(parsedPlain);
@@ -2965,6 +3045,7 @@
 
             const payload = decodeReportPayloadFromUrl();
             if (payload && Array.isArray(payload.records)) {
+                /* استبدال السجلات بالكامل ببيانات التقرير القادم من الرابط حتى لو كانت فارغة في الجهاز الآخر */
                 records = payload.records;
                 sharedReportMeta.generatedAt = payload.generatedAt || '';
                 if (payload.settings && typeof payload.settings === 'object') {
@@ -2986,187 +3067,14 @@
         }
         return false;
     }
-
-    function renderStandaloneManagerReport() {
-        isManagerReadOnlyMode = true;
-        document.documentElement.classList.add('is-report-mode');
-        document.title = `تقرير الغياب والتأخير والاستئذان - ${settings.schoolName || 'المدرسة'}`;
-
-        /* إخفاء واجهة البرنامج بالكامل وإظهار ورقة التقرير المفصل فقط */
-        const mainApp = document.getElementById('mainAppWrapper');
-        if (mainApp) mainApp.style.display = 'none';
-        const reportView = document.getElementById('managerOnlyReportView');
-        if (reportView) reportView.style.display = 'block';
-
-        const dailyHrs = Number(settings.dailyWorkHours) || 7;
-        const dailyQuotaMins = Math.round(dailyHrs * 60);
-
-        document.getElementById('mgrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
-        document.getElementById('mgrSchoolName').textContent = settings.schoolName || 'المدرسة';
-        document.getElementById('mgrReportDate').textContent = sharedReportMeta.generatedAt || toHijriNumeric(new Date().toISOString().slice(0, 10));
-        document.getElementById('mgrShiftTime').textContent = `${settings.officialStart || '07:00'} - ${settings.officialEnd || '13:30'}`;
-        document.getElementById('mgrDailyQuota').textContent = `${dailyHrs} ساعات`;
-        document.getElementById('mgrReportSubtitle').textContent =
-            `إعداد: ${settings.recorderName || 'الموظف المختص'} • تاريخ الإصدار: ${sharedReportMeta.generatedAt || ''}`;
-
-        document.getElementById('mgrRecorderSign').textContent = settings.recorderName || '........................................';
-        document.getElementById('mgrPrincipalSign').textContent = settings.principalName || '........................................';
-
-        /* 1. حساب الإحصائيات العامة */
-        const delays = records.filter(r => r.type === 'تأخير');
-        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
-        const absences = records.filter(r => r.type === 'غياب');
-        const excusedAbs = absences.filter(r => r.excuse !== 'بدون عذر').length;
-        const unexcusedAbs = absences.filter(r => r.excuse === 'بدون عذر').length;
-        const perms = records.filter(r => r.type === 'استئذان');
-        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
-
-        document.getElementById('mgrSummaryCards').innerHTML = `
-            <div class="mgr-stat-box">
-                <div class="lbl">إجمالي الحالات المرصودة</div>
-                <div class="num">${records.length}</div>
-                <div class="sub">جميع الحركات المسجلة</div>
-            </div>
-            <div class="mgr-stat-box">
-                <div class="lbl">حالات التأخير الصباحي</div>
-                <div class="num" style="color:#b45309;">${delays.length}</div>
-                <div class="sub">${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة</div>
-            </div>
-            <div class="mgr-stat-box">
-                <div class="lbl">حالات الغياب الكامل</div>
-                <div class="num" style="color:#b91c1c;">${absences.length}</div>
-                <div class="sub">بعذر: ${excusedAbs} | بدون عذر: ${unexcusedAbs}</div>
-            </div>
-            <div class="mgr-stat-box">
-                <div class="lbl">حالات الاستئذان</div>
-                <div class="num" style="color:#4338ca;">${perms.length}</div>
-                <div class="sub">${Math.floor(permMins / 60)} ساعة و ${permMins % 60} دقيقة</div>
-            </div>
-        `;
-
-        /* 2. تجميع الإحصائية التراكمية لكل شخص */
-        const personMap = {};
-        records.forEach(r => {
-            const key = (r.name || '').trim();
-            if (!key) return;
-            if (!personMap[key]) {
-                personMap[key] = {
-                    name: key,
-                    role: r.role || '-',
-                    absCount: 0,
-                    delayCount: 0,
-                    permCount: 0,
-                    totalMins: 0
-                };
-            }
-            if (r.type === 'غياب') personMap[key].absCount++;
-            else if (r.type === 'تأخير') personMap[key].delayCount++;
-            else if (r.type === 'استئذان') personMap[key].permCount++;
-            personMap[key].totalMins += (Number(r.totalMinutes) || 0);
-        });
-
-        const groupedPeople = Object.values(personMap).sort((a, b) => b.totalMins - a.totalMins);
-        const perPersonBody = document.getElementById('mgrPerPersonBody');
-        if (groupedPeople.length === 0) {
-            perPersonBody.innerHTML = `<tr><td colspan="7" style="padding:1rem; color:#64748b;">لا توجد بيانات مسجلة.</td></tr>`;
-        } else {
-            perPersonBody.innerHTML = groupedPeople.map((p, idx) => {
-                const hrs = Math.floor(p.totalMins / 60);
-                const mins = p.totalMins % 60;
-                const eqDays = (p.totalMins / dailyQuotaMins).toFixed(1).replace(/\.0$/, '');
-                return `
-                    <tr>
-                        <td>${idx + 1}</td>
-                        <td style="text-align:right; font-weight:800;">${safeHtml(p.name)}</td>
-                        <td>${safeHtml(p.role)}</td>
-                        <td><strong>${p.absCount}</strong></td>
-                        <td><strong>${p.delayCount}</strong></td>
-                        <td><strong>${p.permCount}</strong></td>
-                        <td><strong>${hrs} س و ${mins} د</strong> <span style="font-size:0.76rem; color:#64748b;">(${eqDays} يوم)</span></td>
-                    </tr>
-                `;
-            }).join('');
+// ... existing code ... -->
+    function encodeUtf8ToUrlSafeBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
         }
-
-        /* 3. عرض البيان التفصيلي لجميع الحركات */
-        document.getElementById('mgrTotalRowsCount').textContent = records.length;
-        const detailedBody = document.getElementById('mgrDetailedBody');
-        if (records.length === 0) {
-            detailedBody.innerHTML = `<tr><td colspan="10" style="padding:1rem; color:#64748b;">لا توجد سجلات تفصيلية.</td></tr>`;
-        } else {
-            detailedBody.innerHTML = records.map((r, idx) => `
-                <tr>
-                    <td>${idx + 1}</td>
-                    <td style="text-align:right; font-weight:800;">${safeHtml(r.name)}</td>
-                    <td>${safeHtml(r.role || '-')}</td>
-                    <td><span class="badge-type badge-${r.type}">${safeHtml(r.type)}</span></td>
-                    <td>${safeHtml(r.hijriDate)}</td>
-                    <td>${safeHtml(r.gregDate)}</td>
-                    <td>${safeHtml(r.actualTimeText || '-')}</td>
-                    <td><strong>${r.hours} س : ${r.minutes} د</strong></td>
-                    <td>${safeHtml(r.excuse || 'بدون عذر')}</td>
-                    <td style="text-align:right;">${safeHtml(r.notes || '-')}</td>
-                </tr>
-            `).join('');
-        }
-    }
-
-    function activateManagerViewMode() {
-        renderStandaloneManagerReport();
-    }
-
-    function exitManagerViewMode() {
-        isManagerReadOnlyMode = false;
-        document.documentElement.classList.remove('is-report-mode');
-        window.history.replaceState(null, '', window.location.pathname);
-        document.getElementById('managerOnlyReportView').style.display = 'none';
-        document.getElementById('mainAppWrapper').style.display = 'flex';
-        loadFromStorage();
-        syncSettingsToUI();
-        renderRecordsTable();
-        refreshKPIs();
-    }
-
-    function openShareManagerModal() {
-        try {
-            const savedManagerPhone = localStorage.getItem('school_manager_wa_phone') || '';
-            document.getElementById('managerWaPhone').value = savedManagerPhone;
-
-            const isLocalFile = window.location.protocol === 'file:' || window.location.protocol === 'about:' || window.location.href.startsWith('blob:');
-            document.getElementById('shareHostWarning').style.display = isLocalFile ? 'block' : 'none';
-
-            generateManagerShareLink();
-            document.getElementById('shareManagerModal').classList.add('open');
-
-            if (records.length === 0) {
-                notify('تم فتح نافذة المشاركة (ملاحظة: لا توجد سجلات مسجلة حالياً)', 'info');
-            }
-        } catch (err) {
-            console.error('openShareManagerModal error:', err);
-            notify('حدث خطأ أثناء فتح نافذة المشاركة', 'error');
-        }
-    }
-
-    function closeShareManagerModal() {
-        document.getElementById('shareManagerModal').classList.remove('open');
-    }
-
-    function getFilteredRecordsSnapshot() {
-        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
-        const fType = document.getElementById('filterType').value;
-        const fFrom = document.getElementById('filterFrom').value;
-        const fTo = document.getElementById('filterTo').value;
-
-        return records.filter(r => {
-            const matchQ = !q ||
-                r.name.toLowerCase().includes(q) ||
-                (r.role && r.role.toLowerCase().includes(q)) ||
-                (r.notes && r.notes.toLowerCase().includes(q));
-            const matchType = fType === 'الكل' || r.type === fType;
-            const matchFrom = !fFrom || r.gregDate >= fFrom;
-            const matchTo = !fTo || r.gregDate <= fTo;
-            return matchQ && matchType && matchFrom && matchTo;
-        });
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
     function generateManagerShareLink() {
@@ -3205,11 +3113,10 @@
         };
 
         const jsonPayload = JSON.stringify(payload);
-        const compressed = (typeof LZString !== 'undefined')
-            ? LZString.compressToEncodedURIComponent(jsonPayload)
-            : encodeURIComponent(jsonPayload);
+        /* استخدام Base64 الآمن للروابط (أحرف إنجليزية وأرقام فقط) في الهاش لتجنب قص الرابط من سيرفرات الاستضافة أو واتساب */
+        const encodedToken = encodeUtf8ToUrlSafeBase64(jsonPayload);
         const baseUrl = window.location.href.split('#')[0].split('?')[0];
-        const fullUrl = `${baseUrl}?report=${compressed}#report=${compressed}`;
+        const fullUrl = `${baseUrl}#r=${encodedToken}`;
 
         document.getElementById('generatedManagerLinkBox').textContent = fullUrl;
         document.getElementById('hiddenShareLinkInput').value = fullUrl;
@@ -3217,79 +3124,113 @@
         return fullUrl;
     }
 
+    function openShareManagerModal() {
+        generateManagerShareLink();
+        const isLocalFile = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const warningEl = document.getElementById('shareHostWarning');
+        if (warningEl) warningEl.style.display = isLocalFile ? 'block' : 'none';
+        document.getElementById('shareManagerModal').classList.add('open');
+    }
+
+    function closeShareManagerModal() {
+        document.getElementById('shareManagerModal').classList.remove('open');
+    }
+
     function copyManagerShareLink() {
-        const inputEl = document.getElementById('hiddenShareLinkInput');
-        if (!inputEl.value) return;
-        inputEl.select();
-        inputEl.setSelectionRange(0, 999999);
+        const link = generateManagerShareLink();
+        const hiddenInput = document.getElementById('hiddenShareLinkInput');
+        hiddenInput.value = link;
+        hiddenInput.select();
+        hiddenInput.setSelectionRange(0, 999999);
         try {
             document.execCommand('copy');
-            notify('تم نسخ الرابط الشامل بنجاح! يمكنك لصقه وإرساله للمدير مباشرة', 'success');
+            notifyToast('تم نسخ رابط التقرير الشامل بنجاح! يمكنك لصقه وإرساله للمدير', 'success');
         } catch (err) {
-            notify('تعذر النسخ التلقائي، يرجى تحديد الرابط ونسخه يدوياً', 'error');
+            notifyToast('تعذر النسخ التلقائي، يرجى تحديد الرابط من المربع ونسخه يدوياً', 'error');
         }
     }
 
     function sendManagerLinkViaWhatsApp() {
+        const link = generateManagerShareLink();
         const rawPhone = document.getElementById('managerWaPhone').value.trim();
-        const shareUrl = document.getElementById('hiddenShareLinkInput').value;
-        const intlPhone = normalizeSaudiPhone(rawPhone);
-
-        if (!intlPhone || intlPhone.length < 10) {
-            notify('يرجى إدخال رقم جوال المدير المباشر بصيغة صحيحة (مثال: 05XXXXXXXX)', 'error');
-            return;
-        }
-
-        localStorage.setItem('school_manager_wa_phone', rawPhone);
-
-        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
-        const delays = records.filter(r => r.type === 'تأخير');
-        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
-        const absences = records.filter(r => r.type === 'غياب');
-        const perms = records.filter(r => r.type === 'استئذان');
-        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
-
         const schoolTitle = settings.schoolName || 'المدرسة';
-        const managerTitle = settings.principalName ? `سعادة مدير ${schoolTitle} الأستاذ / ${settings.principalName}` : `سعادة مدير ${schoolTitle}`;
+        const total = records.length;
+        const delays = records.filter(r => r.type === 'تأخير').length;
+        const absences = records.filter(r => r.type === 'غياب').length;
+        const perms = records.filter(r => r.type === 'استئذان').length;
 
-        const summaryMsg =
+        const message =
             `السلام عليكم ورحمة الله وبركاته\n` +
-            `${managerTitle}\n` +
-            `نرفع لسعادتكم التقرير الشامل لحالات الغياب والتأخير والاستئذان المرصودة:\n` +
-            `• إجمالي الحالات: *${records.length}*\n` +
-            `• حالات التأخير: *${delays.length}* (${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة)\n` +
-            `• حالات الغياب: *${absences.length}* (${absences.length * (Number(settings.dailyWorkHours) || 7)} ساعة)\n` +
-            `• حالات الاستئذان: *${perms.length}* (${Math.floor(permMins / 60)} ساعة و ${permMins % 60} دقيقة)\n\n` +
-            `للاطلاع على السجل التفصيلي والإحصائيات الشاملة وطباعتها مباشرة، يرجى فتح الرابط التالي:\n` +
-            `${shareUrl}`;
+            `سعادة مدير ${schoolTitle} المحترم\n` +
+            `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي لحالات الغياب والتأخير والاستئذان:\n` +
+            `• إجمالي الحالات: ${total}\n` +
+            `• التأخير: ${delays} | الغياب: ${absences} | الاستئذان: ${perms}\n\n` +
+            `للاطلاع على التقرير المفصل والطباعة اضغط على الرابط التالي:\n${link}`;
 
-        const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(summaryMsg)}`;
+        let waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        if (rawPhone) {
+            const intlPhone = formatPhoneForWhatsApp(rawPhone);
+            if (!intlPhone) {
+                notifyToast('يرجى التحقق من صحة رقم جوال المدير أو تركه فارغاً لاختيار جهة الاتصال في واتساب', 'error');
+                return;
+            }
+            waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(message)}`;
+        }
         window.open(waUrl, '_blank', 'noopener,noreferrer');
-        closeShareManagerModal();
-        notify('تم فتح واتساب وتجهيز ملخص الإحصائيات والرابط لإرساله للمدير', 'success');
     }
 
-    /* نافذة تأكيد مخصصة بدون استخدام window.confirm */
-    function askConfirmation(message, title = 'تأكيد الإجراء', yesLabel = 'موافق', noLabel = 'إلغاء') {
-        return new Promise((resolve) => {
-            confirmResolver = resolve;
-            document.getElementById('confirmModalTitle').innerHTML = `<i class="fa-solid fa-circle-question"></i> ${title}`;
-            document.getElementById('confirmModalMessage').innerHTML = message;
-            document.getElementById('confirmModalYesBtn').textContent = yesLabel;
-            document.getElementById('confirmModalNoBtn').textContent = noLabel;
-            document.getElementById('confirmModal').classList.add('open');
-        });
+    function exitManagerViewMode() {
+        isManagerReadOnlyMode = false;
+        document.documentElement.classList.remove('is-report-mode');
+        const banner = document.getElementById('managerViewBanner');
+        if (banner) banner.classList.remove('active');
+        try {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (e) {}
+        loadFromStorage();
+        initializeFormDefaults();
+        syncSettingsToScreen();
+        selectMovementTile('تأخير');
+        renderRecordsTable();
+        refreshKpis();
+        notifyToast('تم الانتقال إلى وضع الرصد والتعديل المحلي', 'info');
     }
 
-    function resolveCustomConfirm(result) {
-        document.getElementById('confirmModal').classList.remove('open');
-        if (confirmResolver) {
-            confirmResolver(result);
-            confirmResolver = null;
+    /* =========================================================
+       التحويل بين التاريخ الميلادي والهجري وحساب الساعات والدقائق
+       ========================================================= */
+    function toHijriNumeric(gregStr) {
+        if (!gregStr) return '--/--/---- هـ';
+        try {
+            const [y, m, d] = gregStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d, 12, 0, 0);
+            const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            }).formatToParts(dt);
+            const day = parts.find(p => p.type === 'day')?.value || '01';
+            const month = parts.find(p => p.type === 'month')?.value || '01';
+            const year = parts.find(p => p.type === 'year')?.value || '1447';
+            return `${year}/${month}/${day} هـ`;
+        } catch (e) {
+            return gregStr;
         }
     }
 
-    function initDefaultDates() {
+    function refreshHijriTag() {
+        const greg = document.getElementById('inputDate').value;
+        document.getElementById('hijriTag').textContent = toHijriNumeric(greg);
+    }
+
+    function parseTimeToMins(timeStr) {
+        if (!timeStr || !timeStr.includes(':')) return null;
+        const [hh, mm] = timeStr.split(':').map(Number);
+        if (isNaN(hh) || isNaN(mm)) return null;
+        return (hh * 60) + mm;
+    }
+
+    function initializeFormDefaults() {
         const now = new Date();
         const yyyy = now.getFullYear();
         const mm = String(now.getMonth() + 1).padStart(2, '0');
@@ -3297,518 +3238,203 @@
         const todayStr = `${yyyy}-${mm}-${dd}`;
 
         document.getElementById('inputDate').value = todayStr;
-        refreshHijriTag();
         document.getElementById('hdrLiveDate').textContent = `${toHijriNumeric(todayStr)} (${todayStr})`;
+        refreshHijriTag();
 
         const hh = String(now.getHours()).padStart(2, '0');
         const min = String(now.getMinutes()).padStart(2, '0');
         document.getElementById('inputArrivalTime').value = `${hh}:${min}`;
         document.getElementById('inputPermOut').value = `${hh}:${min}`;
+        document.getElementById('inputPermReturn').value = '';
     }
 
-    /* تحويل التاريخ الميلادي إلى هجري رقمي بصيغة YYYY/MM/DD هـ */
-    function toHijriNumeric(gregStr) {
-        if (!gregStr) return '--/--/---- هـ';
-        try {
-            const [y, m, d] = gregStr.split('-').map(Number);
-            const dateObj = new Date(y, m - 1, d, 12, 0, 0);
-            const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric'
-            }).formatToParts(dateObj);
-            const day = parts.find(p => p.type === 'day')?.value || '01';
-            const month = parts.find(p => p.type === 'month')?.value || '01';
-            const year = parts.find(p => p.type === 'year')?.value || '1447';
-            return `${year}/${month}/${day} هـ`;
-        } catch (err) {
-            return gregStr;
-        }
-    }
-
-    function refreshHijriTag() {
-        const val = document.getElementById('inputDate').value;
-        document.getElementById('hijriTag').textContent = toHijriNumeric(val);
-    }
-
-    function parseTimeMinutes(tStr) {
-        if (!tStr || !tStr.includes(':')) return null;
-        const [h, m] = tStr.split(':').map(Number);
-        return h * 60 + m;
-    }
-
-    /* اختيار نوع الحركة عبر البطاقات التفاعلية */
-    function selectMovementTile(val) {
-        document.getElementById('inputType').value = val;
+    function selectMovementTile(typeVal) {
+        document.getElementById('inputType').value = typeVal;
         document.querySelectorAll('#movementTypeTiles .choice-tile').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.val === val);
+            btn.classList.toggle('active', btn.dataset.val === typeVal);
         });
-        handleMovementTypeChange();
-    }
 
-    /* اختيار حالة العذر عبر الأزرار التفاعلية */
-    function selectExcusePill(val) {
-        document.getElementById('inputExcuse').value = val;
-        document.querySelectorAll('#excuseChoicePills .excuse-pill-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.excuse === val);
-        });
-    }
+        const grpArr = document.getElementById('groupArrivalTime');
+        const grpOut = document.getElementById('groupPermOut');
+        const grpRet = document.getElementById('groupPermReturn');
+        const lbl = document.getElementById('durationLabel');
 
-    /* تبديل الحقول حسب نوع الحركة (تأخير / غياب / استئذان) */
-    function handleMovementTypeChange() {
-        const type = document.getElementById('inputType').value;
-        const grpArrival = document.getElementById('groupArrivalTime');
-        const grpPermOut = document.getElementById('groupPermOut');
-        const grpPermRet = document.getElementById('groupPermReturn');
-        const durLabel = document.getElementById('durationLabel');
-
-        if (type === 'تأخير') {
-            grpArrival.style.display = 'flex';
-            grpPermOut.style.display = 'none';
-            grpPermRet.style.display = 'none';
-            durLabel.textContent = 'مدة التأخير المحتسبة تلقائياً';
-        } else if (type === 'غياب') {
-            grpArrival.style.display = 'none';
-            grpPermOut.style.display = 'none';
-            grpPermRet.style.display = 'none';
-            durLabel.textContent = `مدة الغياب الكامل (${settings.dailyWorkHours || 7} ساعات معتمدة)`;
-        } else if (type === 'استئذان') {
-            grpArrival.style.display = 'none';
-            grpPermOut.style.display = 'flex';
-            grpPermRet.style.display = 'flex';
-            durLabel.textContent = 'مدة الاستئذان المحتسبة تلقائياً';
+        if (typeVal === 'تأخير') {
+            grpArr.style.display = 'flex';
+            grpOut.style.display = 'none';
+            grpRet.style.display = 'none';
+            lbl.textContent = 'مدة التأخير المحتسبة تلقائياً';
+        } else if (typeVal === 'غياب') {
+            grpArr.style.display = 'none';
+            grpOut.style.display = 'none';
+            grpRet.style.display = 'none';
+            lbl.textContent = 'ساعات ودقائق الغياب (يوم كامل تلقائياً)';
+        } else {
+            grpArr.style.display = 'none';
+            grpOut.style.display = 'flex';
+            grpRet.style.display = 'flex';
+            lbl.textContent = 'مدة الاستئذان المحتسبة تلقائياً';
         }
         recalculateDuration();
     }
 
-    /* الحساب التلقائي للساعات والدقائق وفق المعيار التعليمي المعتمد */
+    function selectExcusePill(excuseVal) {
+        document.getElementById('inputExcuse').value = excuseVal;
+        document.querySelectorAll('#excuseChoicePills .excuse-pill-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.excuse === excuseVal);
+        });
+    }
+
     function recalculateDuration() {
         const type = document.getElementById('inputType').value;
-        const startMins = parseTimeMinutes(settings.officialStart) ?? 420;
-        const endMins = parseTimeMinutes(settings.officialEnd) ?? 810;
+        const startMins = parseTimeToMins(settings.officialStart) ?? (7 * 60);
+        const endMins = parseTimeToMins(settings.officialEnd) ?? (13 * 60 + 30);
         const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
-        let totalMins = 0;
 
+        let totalMins = 0;
         if (type === 'تأخير') {
-            const arrMins = parseTimeMinutes(document.getElementById('inputArrivalTime').value);
+            const arrMins = parseTimeToMins(document.getElementById('inputArrivalTime').value);
             if (arrMins !== null && arrMins > startMins) {
-                totalMins = Math.min(arrMins - startMins, dailyQuotaMins);
+                totalMins = arrMins - startMins;
             }
         } else if (type === 'غياب') {
-            /* يوم الغياب الكامل يساوي نصاب اليوم الدراسي المعتمد في التعليم (7 ساعات = 420 دقيقة افتراضياً) */
             totalMins = dailyQuotaMins;
         } else if (type === 'استئذان') {
-            const outMins = parseTimeMinutes(document.getElementById('inputPermOut').value);
+            const outMins = parseTimeToMins(document.getElementById('inputPermOut').value);
             const retVal = document.getElementById('inputPermReturn').value;
-            const retMins = retVal ? parseTimeMinutes(retVal) : endMins;
+            const retMins = retVal ? parseTimeToMins(retVal) : endMins;
             if (outMins !== null && retMins !== null && retMins > outMins) {
-                totalMins = Math.min(retMins - outMins, dailyQuotaMins);
+                totalMins = retMins - outMins;
             }
         }
 
         const hours = Math.floor(totalMins / 60);
         const minutes = totalMins % 60;
-
         document.getElementById('dispHours').textContent = hours;
         document.getElementById('dispMinutes').textContent = minutes;
         document.getElementById('dispTotalMins').textContent = totalMins;
-
-        return { hours, minutes, totalMins };
-    }
-
-    /* تحديد تصنيف السجل (موظف أو طالب) من السجل أو الدليل أو الصفة */
-    function resolveRecordCategory(r) {
-        if (r.category === 'طالب' || r.category === 'موظف') return r.category;
-        const found = directoryPeople.find(p => p.name.trim() === (r.name || '').trim());
-        if (found && (found.category === 'طالب' || found.category === 'موظف')) {
-            return found.category;
-        }
-        const roleTxt = String(r.role || '');
-        if (roleTxt.includes('طالب') || roleTxt.includes('صف') || roleTxt.includes('الصف') || roleTxt.includes('فصل')) {
-            return 'طالب';
-        }
-        return 'موظف';
-    }
-
-    /* حفظ أو تعديل سجل */
-    async function submitAttendanceRecord(e) {
-        e.preventDefault();
-
-        const editId = document.getElementById('editingId').value;
-        const name = document.getElementById('inputName').value.trim();
-        const roleEl = document.getElementById('inputRole');
-        const role = roleEl ? (roleEl.value.trim() || '-') : '-';
-        const type = document.getElementById('inputType').value;
-        const gregDate = document.getElementById('inputDate').value;
-        const hijriDate = toHijriNumeric(gregDate);
-        const excuse = document.getElementById('inputExcuse').value;
-        const notes = document.getElementById('inputNotes').value.trim();
-        const phone = document.getElementById('inputPhone').value.trim();
-
-        const { hours, minutes, totalMins } = recalculateDuration();
-
-        let actualTimeText = '-';
-        let rawArrival = '';
-        let rawPermOut = '';
-        let rawPermRet = '';
-
-        if (type === 'تأخير') {
-            rawArrival = document.getElementById('inputArrivalTime').value;
-            actualTimeText = `حضور: ${rawArrival || '--:--'}`;
-        } else if (type === 'غياب') {
-            actualTimeText = `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`;
-        } else if (type === 'استئذان') {
-            rawPermOut = document.getElementById('inputPermOut').value;
-            rawPermRet = document.getElementById('inputPermReturn').value;
-            actualTimeText = `خروج: ${rawPermOut || '--:--'} | عودة: ${rawPermRet || settings.officialEnd}`;
-        }
-        /* حفظ الاسم الجديد تلقائياً في الدليل وتحديد تصنيفه ورقم جواله */
-        autoSavePersonToDirectory(name, role, phone);
-        const category = resolveRecordCategory({ name, role });
-
-        const entry = {
-            id: editId ? Number(editId) : Date.now(),
-            name,
-            role,
-            phone,
-            category,
-            type,
-            gregDate,
-            hijriDate,
-            actualTimeText,
-            rawArrival,
-            rawPermOut,
-            rawPermRet,
-            hours,
-            minutes,
-            totalMinutes: totalMins,
-            excuse,
-            notes
-        };
-
-        if (editId) {
-            const index = records.findIndex(r => r.id === Number(editId));
-            if (index !== -1) records[index] = entry;
-            notify('تم تحديث بيانات السجل بنجاح', 'success');
-        } else {
-            records.unshift(entry);
-            notify('تم تسجيل الحركة واحتساب المدة بنجاح', 'success');
-        }
-
-        persistRecords();
-        renderRecordsTable();
-        refreshKPIs();
-        refreshDatalist();
-        resetEntryForm();
-        await pushToLinkedExcel();
-    }
-
-    function resetEntryForm() {
-        document.getElementById('editingId').value = '';
-        document.getElementById('inputName').value = '';
-        const roleEl = document.getElementById('inputRole');
-        if (roleEl) roleEl.value = '';
-        document.getElementById('inputNotes').value = '';
-        document.getElementById('inputPhone').value = '';
-        document.getElementById('btnClearName').style.display = 'none';
-        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
-        document.getElementById('btnCancelEdit').style.display = 'none';
-        selectMovementTile('تأخير');
-        selectExcusePill('بدون عذر');
-        initDefaultDates();
-        handleMovementTypeChange();
-    }
-
-    function editRecordById(id) {
-        const item = records.find(r => r.id === id);
-        if (!item) return;
-
-        document.getElementById('editingId').value = item.id;
-        document.getElementById('inputName').value = item.name;
-        document.getElementById('btnClearName').style.display = 'flex';
-        const roleEl = document.getElementById('inputRole');
-        if (roleEl) roleEl.value = item.role === '-' ? '' : item.role;
-        document.getElementById('inputPhone').value = item.phone || getPersonPhoneFromDirectory(item.name);
-        selectMovementTile(item.type);
-        document.getElementById('inputDate').value = item.gregDate;
-        refreshHijriTag();
-
-        if (item.type === 'تأخير') {
-            document.getElementById('inputArrivalTime').value = item.rawArrival || '';
-        } else if (item.type === 'استئذان') {
-            document.getElementById('inputPermOut').value = item.rawPermOut || '';
-            document.getElementById('inputPermReturn').value = item.rawPermRet || '';
-        }
-
-        selectExcusePill(item.excuse || 'بدون عذر');
-        document.getElementById('inputNotes').value = item.notes || '';
-
-        handleMovementTypeChange();
-        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات';
-        document.getElementById('btnCancelEdit').style.display = 'inline-flex';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    async function deleteRecordById(id) {
-        const ok = await askConfirmation('هل أنت متأكد من حذف هذا السجل نهائياً؟', 'حذف سجل', 'نعم، احذف', 'إلغاء');
-        if (!ok) return;
-        records = records.filter(r => r.id !== id);
-        persistRecords();
-        renderRecordsTable();
-        refreshKPIs();
-        notify('تم حذف السجل بنجاح', 'success');
-        await pushToLinkedExcel();
-    }
-
-    async function confirmClearAll() {
-        if (records.length === 0) return;
-        const ok = await askConfirmation('سيتم مسح جميع السجلات المحفوظة في البرنامج. هل تريد المتابعة؟', 'تحذير مسح الكل', 'نعم، امسح الكل', 'تراجع');
-        if (!ok) return;
-        records = [];
-        persistRecords();
-        renderRecordsTable();
-        refreshKPIs();
-        notify('تم مسح جميع السجلات', 'success');
-        await pushToLinkedExcel();
-    }
-
-    /* عرض الجدول */
-    function renderRecordsTable() {
-        const tbody = document.getElementById('tableBody');
-        const emptyBox = document.getElementById('emptyStateBox');
-        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
-        const fType = document.getElementById('filterType').value;
-        const fFrom = document.getElementById('filterFrom').value;
-        const fTo = document.getElementById('filterTo').value;
-
-        const filtered = records.filter(r => {
-            const matchQ = !q ||
-                r.name.toLowerCase().includes(q) ||
-                (r.role && r.role.toLowerCase().includes(q)) ||
-                (r.notes && r.notes.toLowerCase().includes(q));
-            const matchType = fType === 'الكل' || r.type === fType;
-            const matchFrom = !fFrom || r.gregDate >= fFrom;
-            const matchTo = !fTo || r.gregDate <= fTo;
-            return matchQ && matchType && matchFrom && matchTo;
-        });
-
-        document.getElementById('rowsCountBadge').textContent = filtered.length;
-        tbody.innerHTML = '';
-
-        if (filtered.length === 0) {
-            emptyBox.style.display = 'block';
-            renderFrequentAbsencesBanner();
-            return;
-        }
-        emptyBox.style.display = 'none';
-
-        /* حساب عدد مرات الغياب لكل شخص لإبراز الأكثر غياباً في الجدول */
-        const absenceCounts = {};
-        records.forEach(rec => {
-            if (rec.type === 'غياب') {
-                absenceCounts[rec.name] = (absenceCounts[rec.name] || 0) + 1;
-            }
-        });
-
-        filtered.forEach((r, i) => {
-            const absTotal = absenceCounts[r.name] || 0;
-            const repeatTag = (r.type === 'غياب' && absTotal >= 2)
-                ? `<span class="repeat-alert-badge" title="إجمالي أيام غياب هذا الاسم: ${absTotal}"><i class="fa-solid fa-fire"></i> غياب متكرر (${absTotal})</span>`
-                : '';
-            const sentWaTag = r.waSent
-                ? `<span class="repeat-alert-badge" style="background:#dcfce7; color:#166534; border-color:#86efac;" title="تم إرسال إشعار واتساب"><i class="fa-solid fa-check-double"></i> أُرسل</span>`
-                : '';
-            const isChecked = selectedBatchIds.has(r.id) ? 'checked' : '';
-            const hideColStyle = isManagerReadOnlyMode ? 'style="display:none;"' : '';
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td class="no-print manager-hide-col" ${hideColStyle}>
-                    <input type="checkbox" class="row-select-chk" ${isChecked} onchange="toggleRecordForBatch(${r.id}, this)" title="تحديد للإرسال الجماعي (الحد الأقصى 10)">
-                </td>
-                <td>${i + 1}</td>
-                <td style="font-weight: 800; text-align: right;">${safeHtml(r.name)}${repeatTag}${sentWaTag}</td>
-                <td>${safeHtml(r.role)}</td>
-                <td><span class="badge-type badge-${r.type}">${r.type}</span></td>
-                <td>${r.hijriDate}</td>
-                <td>${r.gregDate}</td>
-                <td>${safeHtml(r.actualTimeText)}</td>
-                <td><strong>${r.hours}</strong></td>
-                <td><strong>${r.minutes}</strong></td>
-                <td>${r.totalMinutes} د</td>
-                <td>${safeHtml(r.excuse)}</td>
-                <td style="text-align: right;">${safeHtml(r.notes || '-')}</td>
-                <td class="no-print manager-hide-col" ${hideColStyle}>
-                    <div class="row-actions">
-                        <button type="button" class="action-icon-btn wa" onclick="openWhatsAppForRecord(${r.id})" title="إرسال رسالة واتساب"><i class="fa-brands fa-whatsapp"></i></button>
-                        <button type="button" class="action-icon-btn edit" onclick="editRecordById(${r.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" class="action-icon-btn del" onclick="deleteRecordById(${r.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        updateBatchSelectionUI();
-        renderFrequentAbsencesBanner();
-    }
-
-    function resetFilters() {
-        document.getElementById('filterSearch').value = '';
-        document.getElementById('filterType').value = 'الكل';
-        document.getElementById('filterFrom').value = '';
-        document.getElementById('filterTo').value = '';
-        renderRecordsTable();
-    }
-
-    function refreshKPIs() {
-        document.getElementById('kpiTotal').textContent = records.length;
-        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
-
-        const delays = records.filter(r => r.type === 'تأخير');
-        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
-        const delayDaysEq = (delayMins / dailyQuotaMins).toFixed(1).replace(/\.0$/, '');
-        document.getElementById('kpiDelayCount').textContent = delays.length;
-        document.getElementById('kpiDelayDuration').textContent =
-            `${Math.floor(delayMins / 60)} س و ${delayMins % 60} د` + (delayMins >= dailyQuotaMins ? ` (يعادل ${delayDaysEq} يوم)` : '');
-
-        const absences = records.filter(r => r.type === 'غياب');
-        const excused = absences.filter(r => r.excuse !== 'بدون عذر').length;
-        const unexcused = absences.filter(r => r.excuse === 'بدون عذر').length;
-        const absenceHoursTotal = absences.length * (Number(settings.dailyWorkHours) || 7);
-        document.getElementById('kpiAbsenceCount').textContent = absences.length;
-        document.getElementById('kpiAbsenceDetails').textContent = `بعذر: ${excused} | بدون عذر: ${unexcused} (${absenceHoursTotal} ساعة)`;
-
-        const perms = records.filter(r => r.type === 'استئذان');
-        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
-        document.getElementById('kpiPermCount').textContent = perms.length;
-        document.getElementById('kpiPermDuration').textContent = `${Math.floor(permMins / 60)} ساعة و ${permMins % 60} دقيقة`;
-    }
-
-    function refreshDatalist() {
-        document.getElementById('hdrDirCount').textContent = directoryPeople.length;
+        return { hours, minutes, totalMinutes: totalMins };
     }
 
     /* =========================================================
-       نظام البحث والاختيار الذكي للأسماء (Smart Autocomplete)
+       إدارة دليل الأسماء الذكي (الموظفين والطلاب)
        ========================================================= */
-    function getFilteredDirectoryForDropdown() {
-        const q = document.getElementById('inputName').value.trim().toLowerCase();
-        return directoryPeople.filter(p => {
-            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
-            const matchQuery = !q ||
-                p.name.toLowerCase().includes(q) ||
-                (p.role && p.role.toLowerCase().includes(q));
-            return matchCat && matchQuery;
-        });
+    function resolveRecordCategory(rec) {
+        if (rec.category === 'طالب' || rec.category === 'موظف') return rec.category;
+        const found = directoryPeople.find(p => p.name === rec.name);
+        if (found) return found.category;
+        const roleTxt = String(rec.role || '');
+        if (/صف|فصل|أول|ثاني|ثالث|رابع|خامس|سادس|ابتدائي|متوسط|ثانوي|طالب/.test(roleTxt)) return 'طالب';
+        return 'موظف';
     }
 
     function openSmartDropdown() {
-        dropdownHighlightIdx = -1;
-        renderSmartDropdown();
-        document.getElementById('smartDropdown').classList.add('open');
+        const dd = document.getElementById('smartDropdown');
+        if (!dd) return;
+        dd.classList.add('open');
+        renderSmartDropdownList();
     }
 
     function closeSmartDropdown() {
-        document.getElementById('smartDropdown').classList.remove('open');
+        const dd = document.getElementById('smartDropdown');
+        if (dd) dd.classList.remove('open');
         dropdownHighlightIdx = -1;
+    }
+
+    function setDropdownCategory(cat, btnEl) {
+        dropdownCategoryFilter = cat;
+        document.querySelectorAll('#smartDropdown .d-pill').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        renderSmartDropdownList();
     }
 
     function onSmartNameInput() {
         const val = document.getElementById('inputName').value;
-        document.getElementById('btnClearName').style.display = val ? 'flex' : 'none';
+        const clearBtn = document.getElementById('btnClearName');
+        if (clearBtn) clearBtn.style.display = val ? 'flex' : 'none';
         openSmartDropdown();
     }
 
     function clearSelectedName() {
         document.getElementById('inputName').value = '';
-        document.getElementById('inputRole').value = '';
         document.getElementById('inputPhone').value = '';
-        document.getElementById('btnClearName').style.display = 'none';
+        const clearBtn = document.getElementById('btnClearName');
+        if (clearBtn) clearBtn.style.display = 'none';
         document.getElementById('inputName').focus();
         openSmartDropdown();
     }
 
-    function setDropdownCategory(cat, btnEl) {
-        dropdownCategoryFilter = cat;
-        document.querySelectorAll('.d-pill').forEach(b => b.classList.remove('active'));
-        if (btnEl) btnEl.classList.add('active');
-        dropdownHighlightIdx = -1;
-        renderSmartDropdown();
-    }
-
-    function renderSmartDropdown() {
+    function renderSmartDropdownList() {
         const listEl = document.getElementById('smartDropdownList');
         const countEl = document.getElementById('dropdownMatchCount');
-        const matches = getFilteredDirectoryForDropdown();
-        countEl.textContent = `${matches.length} اسم`;
+        if (!listEl) return;
 
-        if (matches.length === 0) {
-            listEl.innerHTML = `
-                <div class="dropdown-empty">
-                    لا توجد أسماء مطابقة في الدليل. يمكنك كتابة الاسم مباشرة وسيُحفظ تلقائياً، أو
-                    <a href="javascript:void(0)" onclick="closeSmartDropdown(); openDirectoryModal();" style="color: var(--primary-accent); font-weight: 800;">استيراد قائمة أسماء من هنا</a>.
-                </div>`;
+        const query = document.getElementById('inputName').value.trim().toLowerCase();
+        const filtered = directoryPeople.filter(p => {
+            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
+            const matchQuery = !query || p.name.toLowerCase().includes(query) || (p.role && p.role.toLowerCase().includes(query));
+            return matchCat && matchQuery;
+        });
+
+        if (countEl) countEl.textContent = `${filtered.length} اسم`;
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = `<div class="dropdown-empty">لا توجد أسماء مطابقة في الدليل. يمكنك كتابة الاسم مباشرة وسيتم حفظه تلقائياً، أو إضافته من زر <strong>"الدليل"</strong>.</div>`;
             return;
         }
 
-        listEl.innerHTML = matches.slice(0, 60).map((person, idx) => {
-            const isStudent = person.category === 'طالب';
-            const iconClass = isStudent ? 'fa-user-graduate' : 'fa-user-tie';
-            const avatarType = isStudent ? 'student' : 'staff';
-            const hlClass = idx === dropdownHighlightIdx ? 'highlighted' : '';
-            return `
-                <div class="dropdown-item ${hlClass}" onclick="selectPersonFromDropdown('${person.id}')">
-                    <div class="dropdown-item-main">
-                        <div class="dropdown-avatar ${avatarType}"><i class="fa-solid ${iconClass}"></i></div>
-                        <div>
-                            <div class="dropdown-name">${safeHtml(person.name)}</div>
-                        </div>
+        listEl.innerHTML = filtered.slice(0, 40).map((p, idx) => `
+            <div class="dropdown-item ${idx === dropdownHighlightIdx ? 'highlighted' : ''}" onmousedown="pickPersonFromDropdown('${escapeHtml(p.name)}')">
+                <div class="dropdown-item-main">
+                    <div class="dropdown-avatar ${p.category === 'طالب' ? 'student' : 'staff'}">
+                        <i class="fa-solid ${p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie'}"></i>
                     </div>
-                    <span class="dropdown-role-badge">${safeHtml(person.role || person.category)}</span>
+                    <div>
+                        <div class="dropdown-name">${escapeHtml(p.name)}</div>
+                        <div style="font-size:0.74rem; color:#64748b;">${p.phone ? escapeHtml(p.phone) : 'بدون رقم جوال'}</div>
+                    </div>
                 </div>
-            `;
-        }).join('');
+                <span class="dropdown-role-badge">${escapeHtml(p.role || p.category)}</span>
+            </div>
+        `).join('');
     }
 
-    function selectPersonFromDropdown(personId) {
-        const person = directoryPeople.find(p => String(p.id) === String(personId));
+    function pickPersonFromDropdown(personName) {
+        const person = directoryPeople.find(p => p.name === personName);
         if (!person) return;
-
         document.getElementById('inputName').value = person.name;
-        const roleEl = document.getElementById('inputRole');
-        if (roleEl) roleEl.value = person.role && person.role !== '-' ? person.role : '';
-        document.getElementById('inputPhone').value = person.phone || '';
-        document.getElementById('btnClearName').style.display = 'flex';
+        if (person.phone) document.getElementById('inputPhone').value = person.phone;
+        const clearBtn = document.getElementById('btnClearName');
+        if (clearBtn) clearBtn.style.display = 'flex';
         closeSmartDropdown();
     }
 
     function handleSmartKeydown(e) {
-        const dropdown = document.getElementById('smartDropdown');
-        if (!dropdown.classList.contains('open')) return;
-
-        const matches = getFilteredDirectoryForDropdown().slice(0, 60);
-        if (matches.length === 0) return;
-
+        const items = document.querySelectorAll('#smartDropdownList .dropdown-item');
+        if (!items.length) return;
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            dropdownHighlightIdx = (dropdownHighlightIdx + 1) % matches.length;
-            renderSmartDropdown();
+            dropdownHighlightIdx = (dropdownHighlightIdx + 1) % items.length;
+            renderSmartDropdownList();
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            dropdownHighlightIdx = (dropdownHighlightIdx - 1 + matches.length) % matches.length;
-            renderSmartDropdown();
-        } else if (e.key === 'Enter' && dropdownHighlightIdx >= 0) {
+            dropdownHighlightIdx = (dropdownHighlightIdx - 1 + items.length) % items.length;
+            renderSmartDropdownList();
+        } else if (e.key === 'Enter' && dropdownHighlightIdx >= 0 && items[dropdownHighlightIdx]) {
             e.preventDefault();
-            selectPersonFromDropdown(matches[dropdownHighlightIdx].id);
+            items[dropdownHighlightIdx].dispatchEvent(new MouseEvent('mousedown'));
         } else if (e.key === 'Escape') {
             closeSmartDropdown();
         }
     }
 
-    /* =========================================================
-       إدارة نافذة دليل الأسماء (استيراد Excel / لصق متعدد / فردي)
-       ========================================================= */
+    document.addEventListener('click', (e) => {
+        const container = document.getElementById('smartNameContainer');
+        if (container && !container.contains(e.target)) {
+            closeSmartDropdown();
+        }
+    });
+
     function openDirectoryModal() {
         renderDirectoryList();
         document.getElementById('directoryModal').classList.add('open');
@@ -3825,159 +3451,91 @@
         if (btnEl) btnEl.classList.add('active');
     }
 
-    function persistDirectory() {
-        localStorage.setItem(DIRECTORY_KEY, JSON.stringify(directoryPeople));
-        refreshDatalist();
-        renderDirectoryList();
-    }
+    function upsertDirectoryPerson(name, role, category, phone) {
+        const cleanName = String(name || '').trim();
+        if (!cleanName) return;
+        const cleanRole = String(role || '').trim() || '-';
+        const cleanCat = category === 'طالب' ? 'طالب' : 'موظف';
+        const cleanPhone = String(phone || '').trim();
 
-    function getPersonPhoneFromDirectory(name) {
-        if (!name) return '';
-        const found = directoryPeople.find(p => p.name.trim() === name.trim());
-        return found && found.phone ? found.phone : '';
-    }
-
-    function autoSavePersonToDirectory(name, role, phone = '') {
-        if (!name) return;
-        const existing = directoryPeople.find(p => p.name.trim() === name.trim());
-        if (!existing) {
-            const isStudentRole = role && (role.includes('صف') || role.includes('الصف') || role.includes('فصل') || role.includes('طالب'));
+        const idx = directoryPeople.findIndex(p => p.name === cleanName);
+        if (idx !== -1) {
+            if (cleanRole !== '-') directoryPeople[idx].role = cleanRole;
+            if (cleanPhone) directoryPeople[idx].phone = cleanPhone;
+            directoryPeople[idx].category = cleanCat;
+        } else {
             directoryPeople.unshift({
-                id: 'dir_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name: name.trim(),
-                role: role && role !== '-' ? role.trim() : '',
-                phone: phone ? phone.trim() : '',
-                category: isStudentRole ? 'طالب' : 'موظف'
+                id: Date.now() + Math.random(),
+                name: cleanName,
+                role: cleanRole,
+                category: cleanCat,
+                phone: cleanPhone
             });
-            persistDirectory();
-        } else if (phone && phone.trim() && existing.phone !== phone.trim()) {
-            existing.phone = phone.trim();
-            persistDirectory();
         }
+        persistDirectory();
     }
 
     function addSingleDirectoryItem() {
-        const nameEl = document.getElementById('singleDirName');
-        const roleEl = document.getElementById('singleDirRole');
-        const phoneEl = document.getElementById('singleDirPhone');
-        const catEl = document.getElementById('singleDirCat');
-
-        const name = nameEl.value.trim();
-        const role = roleEl.value.trim();
-        const phone = phoneEl.value.trim();
-        const category = catEl.value;
-
+        const name = document.getElementById('singleDirName').value.trim();
+        const role = document.getElementById('singleDirRole').value.trim() || '-';
+        const phone = document.getElementById('singleDirPhone').value.trim();
+        const cat = document.getElementById('singleDirCat').value;
         if (!name) {
-            notify('يرجى إدخال الاسم أولاً', 'error');
+            notifyToast('يرجى إدخال الاسم الكامل', 'error');
             return;
         }
-
-        const existing = directoryPeople.find(p => p.name === name);
-        if (existing) {
-            existing.role = role || existing.role;
-            existing.phone = phone || existing.phone;
-            existing.category = category;
-            notify('تم تحديث بيانات الاسم في الدليل', 'success');
-        } else {
-            directoryPeople.unshift({
-                id: 'dir_' + Date.now(),
-                name,
-                role,
-                phone,
-                category
-            });
-            notify('تمت إضافة الاسم إلى الدليل بنجاح', 'success');
-        }
-
-        nameEl.value = '';
-        roleEl.value = '';
-        phoneEl.value = '';
-        persistDirectory();
+        upsertDirectoryPerson(name, role, cat, phone);
+        document.getElementById('singleDirName').value = '';
+        document.getElementById('singleDirRole').value = '';
+        document.getElementById('singleDirPhone').value = '';
+        renderDirectoryList();
+        notifyToast('تمت إضافة الاسم إلى الدليل بنجاح', 'success');
     }
 
     function processBulkPasteNames() {
-        const rawText = document.getElementById('bulkNamesInput').value;
+        const rawText = document.getElementById('bulkNamesInput').value.trim();
         const defaultCat = document.getElementById('bulkCategory').value;
-        const defaultRole = document.getElementById('bulkDefaultRole').value.trim();
-
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        if (lines.length === 0) {
-            notify('يرجى لصق قائمة الأسماء أولاً في المربع', 'error');
+        const defaultRole = document.getElementById('bulkDefaultRole').value.trim() || '-';
+        if (!rawText) {
+            notifyToast('يرجى لصق قائمة الأسماء أولاً', 'error');
             return;
         }
-
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let addedCount = 0;
-        lines.forEach((line, idx) => {
-            /* إزالة الترقيم في بداية السطر إن وجد مثل: 1- أو 1. */
-            const cleaned = line.replace(/^\d+[\-\.\)\s]+/, '').trim();
-            let name = cleaned;
-            let role = defaultRole;
-            let phone = '';
-
-            if (cleaned.includes(' - ')) {
-                const parts = cleaned.split(' - ');
-                name = parts[0].trim();
-                const secondPart = (parts[1] || '').trim();
-                const thirdPart = (parts[2] || '').trim();
-                if (/^[\d\+]{8,}$/.test(secondPart.replace(/\s+/g, ''))) {
-                    phone = secondPart;
-                } else {
-                    role = secondPart || defaultRole;
-                    phone = thirdPart;
-                }
-            } else if (cleaned.includes('\t')) {
-                const parts = cleaned.split('\t');
-                name = parts[0].trim();
-                role = (parts[1] || '').trim() || defaultRole;
-                phone = (parts[2] || '').trim();
-            }
-
+        lines.forEach(line => {
+            const parts = line.split(/[-–—|\t]/).map(s => s.trim()).filter(Boolean);
+            const name = parts[0] || '';
+            const role = parts[1] || defaultRole;
+            const phone = parts[2] || '';
             if (name) {
-                const existing = directoryPeople.find(p => p.name === name);
-                if (existing) {
-                    if (role) existing.role = role;
-                    if (phone) existing.phone = phone;
-                    existing.category = defaultCat;
-                } else {
-                    directoryPeople.unshift({
-                        id: 'dir_' + Date.now() + '_' + idx,
-                        name,
-                        role,
-                        phone,
-                        category: defaultCat
-                    });
-                    addedCount++;
-                }
+                upsertDirectoryPerson(name, role, defaultCat, phone);
+                addedCount++;
             }
         });
-
         document.getElementById('bulkNamesInput').value = '';
-        persistDirectory();
-        notify(`تمت معالجة القائمة وإضافة (${addedCount}) اسم جديد للدليل`, 'success');
+        renderDirectoryList();
+        notifyToast(`تمت إضافة وتحديث (${addedCount}) اسم في الدليل بنجاح`, 'success');
     }
 
     function downloadDirectoryTemplate() {
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
-        const data = [
+        const rows = [
             ['الاسم', 'الصفة / الصف', 'التصنيف', 'رقم الجوال'],
-            ['أحمد محمد عبدالله السالم', 'معلم رياضيات', 'موظف', '0501234567'],
-            ['خالد سعد ناصر القحطاني', 'إداري', 'موظف', '0551234567'],
-            ['عبدالرحمن فهد الشهري', 'الصف الثالث متوسط - أ', 'طالب', '0561234567'],
-            ['يوسف علي حسن العمري', 'الصف الأول ثانوي - ب', 'طالب', '0541234567']
+            ['أحمد محمد السالم', 'معلم رياضيات', 'موظف', '0501234567'],
+            ['خالد عبدالله القحطاني', 'إداري', 'موظف', '0551234567'],
+            ['سعد ناصر الشهراني', 'الصف الثالث متوسط', 'طالب', '0561234567']
         ];
-        const ws = XLSX.utils.aoa_to_sheet(data);
-        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }, { wch: 18 }];
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 18 }];
         ws['!views'] = [{ rightToLeft: true }];
-        XLSX.utils.book_append_sheet(wb, ws, 'دليل الأسماء');
-        XLSX.writeFile(wb, 'نموذج_دليل_الموظفين_والطلاب.xlsx');
-        notify('تم تنزيل نموذج Excel الجاهز للأسماء', 'success');
+        XLSX.utils.book_append_sheet(wb, ws, 'دليل_الأسماء');
+        XLSX.writeFile(wb, 'نموذج_استيراد_الأسماء.xlsx');
     }
 
     function importDirectoryFromExcel(event) {
         const file = event.target.files[0];
         if (!file) return;
-
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
@@ -3985,54 +3543,22 @@
                 const wb = XLSX.read(data, { type: 'array' });
                 const ws = wb.Sheets[wb.SheetNames[0]];
                 const rows = XLSX.utils.sheet_to_json(ws);
-
-                if (!rows || rows.length === 0) {
-                    notify('ملف Excel فارغ ولا يحتوي على بيانات', 'error');
-                    return;
-                }
-
-                let added = 0;
-                rows.forEach((row, idx) => {
-                    const name = String(
-                        row['الاسم'] || row['اسم الموظف'] || row['اسم الطالب'] || row['Name'] || Object.values(row)[0] || ''
-                    ).trim();
-                    if (!name || name === 'undefined') return;
-
-                    const role = String(
-                        row['الصفة / الصف'] || row['الصفة'] || row['الوظيفة'] || row['الصف'] || row['الفصل'] || ''
-                    ).trim();
-
-                    const phone = String(
-                        row['رقم الجوال'] || row['الجوال'] || row['جوال ولي الأمر'] || row['الهاتف'] || ''
-                    ).trim();
-
-                    const rawCat = String(row['التصنيف'] || row['الفئة'] || '').trim();
-                    let category = 'موظف';
-                    if (rawCat.includes('طالب') || role.includes('صف') || role.includes('الصف') || role.includes('فصل')) {
-                        category = 'طالب';
-                    }
-
-                    const existing = directoryPeople.find(p => p.name === name);
-                    if (existing) {
-                        if (role) existing.role = role;
-                        if (phone) existing.phone = phone;
-                        existing.category = category;
-                    } else {
-                        directoryPeople.unshift({
-                            id: 'dir_' + Date.now() + '_' + idx,
-                            name,
-                            role,
-                            phone,
-                            category
-                        });
-                        added++;
+                let count = 0;
+                rows.forEach(row => {
+                    const name = String(row['الاسم'] || row['name'] || Object.values(row)[0] || '').trim();
+                    const role = String(row['الصفة / الصف'] || row['الصفة'] || row['الصف'] || '-').trim();
+                    const catRaw = String(row['التصنيف'] || '').trim();
+                    const cat = catRaw.includes('طالب') ? 'طالب' : 'موظف';
+                    const phone = String(row['رقم الجوال'] || row['الجوال'] || '').trim();
+                    if (name && name !== 'الاسم') {
+                        upsertDirectoryPerson(name, role, cat, phone);
+                        count++;
                     }
                 });
-
-                persistDirectory();
-                notify(`تم استيراد (${added}) اسم جديد من Excel بنجاح`, 'success');
+                renderDirectoryList();
+                notifyToast(`تم استيراد (${count}) اسم إلى الدليل بنجاح`, 'success');
             } catch (err) {
-                notify('تعذر قراءة ملف Excel. تأكد من سلامة الأعمدة.', 'error');
+                notifyToast('تعذر قراءة ملف Excel، تأكد من صحة التنسيق', 'error');
             } finally {
                 event.target.value = '';
             }
@@ -4041,123 +3567,467 @@
     }
 
     function exportDirectoryToExcel() {
-        if (directoryPeople.length === 0) {
-            notify('دليل الأسماء فارغ حالياً', 'error');
-            return;
-        }
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
-        const headers = ['الاسم', 'الصفة / الصف', 'التصنيف', 'رقم الجوال'];
-        const rows = directoryPeople.map(p => [p.name, p.role || '', p.category, p.phone || '']);
-        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-        ws['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 14 }, { wch: 18 }];
+        const rows = [
+            ['الاسم', 'الصفة / الصف', 'التصنيف', 'رقم الجوال'],
+            ...directoryPeople.map(p => [p.name, p.role || '-', p.category, p.phone || ''])
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 18 }];
         ws['!views'] = [{ rightToLeft: true }];
-        XLSX.utils.book_append_sheet(wb, ws, 'دليل الأسماء');
-        XLSX.writeFile(wb, 'دليل_الموظفين_والطلاب_المصدر.xlsx');
-        notify('تم تصدير دليل الأسماء إلى Excel', 'success');
+        XLSX.utils.book_append_sheet(wb, ws, 'دليل_الأسماء');
+        XLSX.writeFile(wb, 'دليل_الأسماء_المعتمد.xlsx');
     }
 
     function renderDirectoryList() {
         const tbody = document.getElementById('dirTableBody');
-        const q = (document.getElementById('dirSearchInput').value || '').trim().toLowerCase();
-        const cat = document.getElementById('dirFilterCat').value;
+        const q = (document.getElementById('dirSearchInput')?.value || '').trim().toLowerCase();
+        const cat = document.getElementById('dirFilterCat')?.value || 'الكل';
 
-        const list = directoryPeople.filter(p => {
-            const matchCat = cat === 'الكل' || p.category === cat;
-            const matchQ = !q ||
-                p.name.toLowerCase().includes(q) ||
-                (p.role && p.role.toLowerCase().includes(q)) ||
-                (p.phone && p.phone.includes(q));
-            return matchCat && matchQ;
+        const filtered = directoryPeople.filter(p => {
+            const matchQ = !q || p.name.toLowerCase().includes(q) || (p.role && p.role.toLowerCase().includes(q));
+            const matchC = cat === 'الكل' || p.category === cat;
+            return matchQ && matchC;
         });
 
-        if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="padding: 1.5rem; color: var(--text-gray);">لا توجد أسماء مسجلة في الدليل حتى الآن.</td></tr>`;
+        if (!tbody) return;
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="padding:1.5rem; color:#64748b;">لا توجد أسماء مسجلة في الدليل حالياً.</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = list.map((p, idx) => `
+        tbody.innerHTML = filtered.map((p, i) => `
             <tr>
-                <td>${idx + 1}</td>
-                <td style="text-align: right; font-weight: 800;">${safeHtml(p.name)}</td>
-                <td>${safeHtml(p.role || '-')}</td>
-                <td dir="ltr">${safeHtml(p.phone || '-')}</td>
+                <td>${i + 1}</td>
+                <td style="text-align:right; font-weight:800;">${escapeHtml(p.name)}</td>
+                <td>${escapeHtml(p.role || '-')}</td>
+                <td dir="ltr">${escapeHtml(p.phone || '-')}</td>
                 <td><span class="cat-badge cat-${p.category}">${p.category}</span></td>
                 <td>
                     <div class="row-actions">
-                        <button type="button" class="action-icon-btn edit" onclick="selectPersonFromModal('${p.id}')" title="اختيار في النموذج">
-                            <i class="fa-solid fa-check"></i>
-                        </button>
-                        <button type="button" class="action-icon-btn del" onclick="deleteDirectoryItem('${p.id}')" title="حذف من الدليل">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
+                        <button type="button" class="action-icon-btn edit" onclick="selectPersonFromModal('${escapeHtml(p.name)}')" title="اختيار في النموذج"><i class="fa-solid fa-check"></i></button>
+                        <button type="button" class="action-icon-btn del" onclick="deleteDirectoryPerson('${escapeHtml(p.name)}')" title="حذف"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </td>
             </tr>
         `).join('');
     }
 
+    function selectPersonFromModal(name) {
+        pickPersonFromDropdown(name);
+        closeDirectoryModal();
+    }
+
+    function deleteDirectoryPerson(name) {
+        directoryPeople = directoryPeople.filter(p => p.name !== name);
+        persistDirectory();
+        renderDirectoryList();
+    }
+
+    async function clearEntireDirectory() {
+        if (directoryPeople.length === 0) return;
+        const ok = await showCustomConfirm('هل تريد مسح جميع الأسماء من الدليل؟');
+        if (!ok) return;
+        directoryPeople = [];
+        persistDirectory();
+        renderDirectoryList();
+        notifyToast('تم مسح الدليل بالكامل', 'info');
+    }
+
     /* =========================================================
-       نظام إرسال رسائل واتساب (WhatsApp) لولي الأمر والمعلم والإداري
+       إدارة حفظ وتعديل وحذف وعرض السجلات
        ========================================================= */
-    function normalizeSaudiPhone(rawPhone) {
+    async function submitAttendanceRecord(event) {
+        if (event) event.preventDefault();
+
+        const editIdVal = document.getElementById('editingId').value;
+        const name = document.getElementById('inputName').value.trim();
+        if (!name) {
+            notifyToast('يرجى إدخال اسم الموظف أو الطالب', 'error');
+            return null;
+        }
+
+        const dirPerson = directoryPeople.find(p => p.name === name);
+        const role = dirPerson ? (dirPerson.role || '-') : '-';
+        const category = dirPerson ? dirPerson.category : 'موظف';
+        const phone = document.getElementById('inputPhone').value.trim() || (dirPerson ? dirPerson.phone : '');
+        const type = document.getElementById('inputType').value;
+        const gregDate = document.getElementById('inputDate').value;
+        const hijriDate = toHijriNumeric(gregDate);
+        const excuse = document.getElementById('inputExcuse').value;
+        const notes = document.getElementById('inputNotes').value.trim();
+
+        const { hours, minutes, totalMinutes } = recalculateDuration();
+
+        let actualTimeText = '-';
+        let rawArrival = '';
+        let rawOut = '';
+        let rawRet = '';
+
+        if (type === 'تأخير') {
+            rawArrival = document.getElementById('inputArrivalTime').value;
+            actualTimeText = `حضور: ${rawArrival || '--:--'}`;
+        } else if (type === 'غياب') {
+            actualTimeText = `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`;
+        } else if (type === 'استئذان') {
+            rawOut = document.getElementById('inputPermOut').value;
+            rawRet = document.getElementById('inputPermReturn').value;
+            actualTimeText = `خروج: ${rawOut || '--:--'} | عودة: ${rawRet || settings.officialEnd}`;
+        }
+
+        upsertDirectoryPerson(name, role, category, phone);
+
+        const recObj = {
+            id: editIdVal ? Number(editIdVal) : Date.now(),
+            name,
+            role,
+            category,
+            phone,
+            type,
+            gregDate,
+            hijriDate,
+            actualTimeText,
+            rawArrival,
+            rawOut,
+            rawRet,
+            hours,
+            minutes,
+            totalMinutes,
+            excuse,
+            notes,
+            waSent: false
+        };
+
+        if (editIdVal) {
+            const idx = records.findIndex(r => r.id === Number(editIdVal));
+            if (idx !== -1) {
+                recObj.waSent = records[idx].waSent || false;
+                records[idx] = recObj;
+            }
+            notifyToast('تم حفظ التعديلات بنجاح', 'success');
+        } else {
+            records.unshift(recObj);
+            notifyToast('تم تسجيل الحركة بنجاح', 'success');
+        }
+
+        persistRecords();
+        renderRecordsTable();
+        refreshKpis();
+        resetEntryForm();
+        await syncLinkedExcelIfActive();
+        return recObj;
+    }
+
+    async function submitAndSendWhatsApp(event) {
+        const savedRec = await submitAttendanceRecord(event);
+        if (savedRec) {
+            openWhatsAppForRecord(savedRec.id);
+        }
+    }
+
+    function resetEntryForm() {
+        document.getElementById('editingId').value = '';
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputPhone').value = '';
+        document.getElementById('inputNotes').value = '';
+        const clearBtn = document.getElementById('btnClearName');
+        if (clearBtn) clearBtn.style.display = 'none';
+        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
+        document.getElementById('btnCancelEdit').style.display = 'none';
+        selectExcusePill('بدون عذر');
+        initializeFormDefaults();
+        selectMovementTile('تأخير');
+    }
+
+    function startEditRecord(id) {
+        const rec = records.find(r => r.id === id);
+        if (!rec) return;
+
+        document.getElementById('editingId').value = rec.id;
+        document.getElementById('inputName').value = rec.name;
+        document.getElementById('inputPhone').value = rec.phone || '';
+        document.getElementById('inputDate').value = rec.gregDate;
+        refreshHijriTag();
+
+        selectMovementTile(rec.type);
+        if (rec.type === 'تأخير') {
+            document.getElementById('inputArrivalTime').value = rec.rawArrival || '';
+        } else if (rec.type === 'استئذان') {
+            document.getElementById('inputPermOut').value = rec.rawOut || '';
+            document.getElementById('inputPermReturn').value = rec.rawRet || '';
+        }
+
+        selectExcusePill(rec.excuse || 'بدون عذر');
+        document.getElementById('inputNotes').value = rec.notes || '';
+        recalculateDuration();
+
+        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات';
+        document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function removeRecord(id) {
+        const ok = await showCustomConfirm('هل أنت متأكد من حذف هذا السجل نهائياً؟');
+        if (!ok) return;
+        records = records.filter(r => r.id !== id);
+        selectedBatchIds.delete(id);
+        persistRecords();
+        renderRecordsTable();
+        refreshKpis();
+        updateBulkCounterUI();
+        notifyToast('تم حذف السجل بنجاح', 'info');
+        await syncLinkedExcelIfActive();
+    }
+
+    async function confirmClearAll() {
+        if (records.length === 0) return;
+        const ok = await showCustomConfirm('تحذير: سيتم مسح جميع السجلات المسجلة حالياً. هل تريد المتابعة؟');
+        if (!ok) return;
+        records = [];
+        selectedBatchIds.clear();
+        persistRecords();
+        renderRecordsTable();
+        refreshKpis();
+        updateBulkCounterUI();
+        notifyToast('تم مسح جميع السجلات', 'info');
+        await syncLinkedExcelIfActive();
+    }
+
+    function getFilteredRecordsSnapshot() {
+        const q = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
+        const typeVal = document.getElementById('filterType')?.value || 'الكل';
+        const dFrom = document.getElementById('filterFrom')?.value || '';
+        const dTo = document.getElementById('filterTo')?.value || '';
+
+        return records.filter(r => {
+            const matchQ = !q || r.name.toLowerCase().includes(q) || (r.role && r.role.toLowerCase().includes(q)) || (r.notes && r.notes.toLowerCase().includes(q));
+            const matchT = typeVal === 'الكل' || r.type === typeVal;
+            const matchFrom = !dFrom || r.gregDate >= dFrom;
+            const matchTo = !dTo || r.gregDate <= dTo;
+            return matchQ && matchT && matchFrom && matchTo;
+        });
+    }
+
+    function renderRecordsTable() {
+        const tbody = document.getElementById('tableBody');
+        const emptyBox = document.getElementById('emptyStateBox');
+        const filtered = getFilteredRecordsSnapshot();
+
+        document.getElementById('rowsCountBadge').textContent = filtered.length;
+        renderFrequentAbsentAlert();
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '';
+            emptyBox.style.display = 'block';
+            return;
+        }
+        emptyBox.style.display = 'none';
+
+        const absenceCounts = {};
+        records.filter(r => r.type === 'غياب').forEach(r => {
+            absenceCounts[r.name] = (absenceCounts[r.name] || 0) + 1;
+        });
+
+        tbody.innerHTML = filtered.map((r, idx) => {
+            const absCount = absenceCounts[r.name] || 0;
+            const repeatTag = (r.type === 'غياب' && absCount > 1)
+                ? `<span class="repeat-alert-badge"><i class="fa-solid fa-bell"></i> غياب متكرر (${absCount})</span>`
+                : '';
+            const isChecked = selectedBatchIds.has(r.id) ? 'checked' : '';
+            const sentBadge = r.waSent ? `<span style="color:#16a34a; font-size:0.74rem; display:block;"><i class="fa-solid fa-check-double"></i> تم الإرسال</span>` : '';
+
+            return `
+                <tr>
+                    <td class="no-print manager-hide-col">
+                        <input type="checkbox" class="row-select-chk" ${isChecked} onchange="toggleBatchRowSelection(${r.id}, this)">
+                    </td>
+                    <td>${idx + 1}</td>
+                    <td style="text-align:right; font-weight:800;">${escapeHtml(r.name)} ${repeatTag}</td>
+                    <td>${escapeHtml(r.role || '-')}</td>
+                    <td><span class="badge-type badge-${r.type}">${r.type}</span></td>
+                    <td>${r.hijriDate}</td>
+                    <td>${r.gregDate}</td>
+                    <td>${escapeHtml(r.actualTimeText)}</td>
+                    <td><strong>${r.hours}</strong></td>
+                    <td><strong>${r.minutes}</strong></td>
+                    <td>${r.totalMinutes} د</td>
+                    <td>${escapeHtml(r.excuse)}</td>
+                    <td style="text-align:right;">${escapeHtml(r.notes || '-')}</td>
+                    <td class="no-print manager-hide-col">
+                        <div class="row-actions">
+                            <button type="button" class="action-icon-btn wa" onclick="openWhatsAppForRecord(${r.id})" title="إرسال واتساب"><i class="fa-brands fa-whatsapp"></i></button>
+                            <button type="button" class="action-icon-btn edit" onclick="startEditRecord(${r.id})" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="action-icon-btn del" onclick="removeRecord(${r.id})" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        ${sentBadge}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function resetFilters() {
+        document.getElementById('filterSearch').value = '';
+        document.getElementById('filterType').value = 'الكل';
+        document.getElementById('filterFrom').value = '';
+        document.getElementById('filterTo').value = '';
+        renderRecordsTable();
+    }
+
+    function refreshKpis() {
+        document.getElementById('kpiTotal').textContent = records.length;
+
+        const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
+        const delays = records.filter(r => r.type === 'تأخير');
+        const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        const eqDays = (delayMins / dailyQuotaMins).toFixed(1);
+        document.getElementById('kpiDelayCount').textContent = delays.length;
+        document.getElementById('kpiDelayDuration').textContent =
+            `${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة (يعادل ${eqDays} يوم)`;
+
+        const absences = records.filter(r => r.type === 'غياب');
+        const withEx = absences.filter(r => r.excuse !== 'بدون عذر').length;
+        const noEx = absences.filter(r => r.excuse === 'بدون عذر').length;
+        document.getElementById('kpiAbsenceCount').textContent = absences.length;
+        document.getElementById('kpiAbsenceDetails').textContent = `بعذر: ${withEx} | بدون عذر: ${noEx}`;
+
+        const perms = records.filter(r => r.type === 'استئذان');
+        const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
+        document.getElementById('kpiPermCount').textContent = perms.length;
+        document.getElementById('kpiPermDuration').textContent =
+            `${Math.floor(permMins / 60)} ساعة و ${permMins % 60} دقيقة`;
+    }
+
+    /* =========================================================
+       تنبيه الحالات الأكثر غياباً وإرسال واتساب (فردي وجماعي آمن)
+       ========================================================= */
+    function renderFrequentAbsentAlert() {
+        const strip = document.getElementById('frequentAbsentStrip');
+        const row = document.getElementById('frequentChipsRow');
+        if (!strip || !row) return;
+
+        const map = {};
+        records.filter(r => r.type === 'غياب').forEach(r => {
+            if (!map[r.name]) {
+                map[r.name] = { name: r.name, role: r.role || '-', count: 0, category: resolveRecordCategory(r) };
+            }
+            map[r.name].count++;
+        });
+
+        const frequent = Object.values(map).filter(item => item.count >= 2).sort((a, b) => b.count - a.count);
+        if (frequent.length === 0) {
+            strip.style.display = 'none';
+            return;
+        }
+
+        strip.style.display = 'flex';
+        row.innerHTML = frequent.map(item => `
+            <div class="freq-person-chip">
+                <strong>${escapeHtml(item.name)}</strong>
+                <span class="freq-count-pill">${item.count} أيام غياب</span>
+                <button type="button" class="btn btn-whatsapp btn-sm" style="height:28px; padding:0 0.6rem; font-size:0.75rem;"
+                        onclick="openFrequentAbsenceWhatsApp('${escapeHtml(item.name)}', ${item.count})">
+                    <i class="fa-brands fa-whatsapp"></i> إشعار
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function formatPhoneForWhatsApp(rawPhone) {
         let digits = String(rawPhone || '').replace(/\D/g, '');
         if (!digits) return '';
         if (digits.startsWith('00')) digits = digits.slice(2);
-        if (digits.startsWith('05') && digits.length === 10) {
-            return '966' + digits.slice(1);
-        }
-        if (digits.startsWith('5') && digits.length === 9) {
-            return '966' + digits;
-        }
-        return digits;
+        if (digits.startsWith('05') && digits.length === 10) digits = '966' + digits.slice(1);
+        else if (digits.startsWith('5') && digits.length === 9) digits = '966' + digits;
+        return digits.length >= 10 ? digits : '';
     }
 
-    function buildWhatsAppMessage({ name, role, category, type, hijriDate, gregDate, actualTimeText, hours, minutes, excuse, totalAbsences }) {
-        const schoolTitle = settings.schoolName ? `إدارة ${settings.schoolName}` : 'إدارة المدرسة';
-        const isStudent = category === 'طالب';
+    function buildWhatsAppMessageText(rec) {
+        const school = settings.schoolName || 'إدارة المدرسة';
+        const cat = resolveRecordCategory(rec);
+        const greeting = cat === 'طالب'
+            ? `المكرم ولي أمر الطالب / ${rec.name} (${rec.role || ''}) المحترم`
+            : `المكرم الأستاذ / ${rec.name} (${rec.role || ''}) المحترم`;
 
-        if (isStudent) {
-            const repeatNote = (type === 'غياب' && totalAbsences > 1)
-                ? `\n*تنبيه:* بلغ إجمالي أيام غياب الطالب المرصودة (${totalAbsences}) أيام.`
-                : '';
-
-            if (type === 'غياب') {
-                return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب / *${name}* (${role !== '-' ? role : 'طالب'})\nتُشعركم *${schoolTitle}* بتسجيل حالة *(غياب)* لابنكم ليوم ${hijriDate} الموافق ${gregDate} (${excuse}).${repeatNote}\nنأمل التواصل مع إدارة المدرسة وتوضيح سبب الغياب حرصاً على مصلحته التعليمية.\nمع التحية والتقدير.`;
-            } else if (type === 'تأخير') {
-                return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب / *${name}* (${role !== '-' ? role : 'طالب'})\nتُشعركم *${schoolTitle}* بتسجيل *(تأخير صباحي)* لابنكم ليوم ${hijriDate} (${actualTimeText} - مدة التأخير: ${hours} ساعة و ${minutes} دقيقة).\nنأمل الحرص على الانضباط والحضور المبكر.\nمع التحية والتقدير.`;
-            } else {
-                return `السلام عليكم ورحمة الله وبركاته\nولي أمر الطالب / *${name}* (${role !== '-' ? role : 'طالب'})\nتُشعركم *${schoolTitle}* بتسجيل *(استئذان)* لابنكم ليوم ${hijriDate} (${actualTimeText}).\nمع التحية والتقدير.`;
-            }
-        } else {
-            /* رسالة موجهة للمعلم أو الإداري */
-            const roleLabel = role && role !== '-' ? ` (${role})` : '';
-            if (type === 'غياب') {
-                return `السلام عليكم ورحمة الله وبركاته\nالأستاذ / *${name}*${roleLabel}\nتُحيطكم *${schoolTitle}* علماً بأنه تم رصد حالة *(غياب)* ليوم ${hijriDate} الموافق ${gregDate} (${excuse}).\nنأمل استكمال الإجراءات النظامية وتقديم المسوغات اللازمة عبر النظام.\nمع خالص التقدير.`;
-            } else if (type === 'تأخير') {
-                return `السلام عليكم ورحمة الله وبركاته\nالأستاذ / *${name}*${roleLabel}\nتُحيطكم *${schoolTitle}* علماً بأنه تم رصد *(تأخير صباحي)* ليوم ${hijriDate} (${actualTimeText} - بواقع ${hours} ساعة و ${minutes} دقيقة).\nشاكرين لكم تعاونكم وحرصكم الدائم.\nمع خالص التقدير.`;
-            } else {
-                return `السلام عليكم ورحمة الله وبركاته\nالأستاذ / *${name}*${roleLabel}\nتُحيطكم *${schoolTitle}* علماً بتوثيق حركة *(استئذان)* ليوم ${hijriDate} (${actualTimeText}).\nمع خالص التقدير.`;
-            }
-        }
+        return `${greeting}\n` +
+            `السلام عليكم ورحمة الله وبركاته،،\n` +
+            `تفيدكم ${school} برصد حركة (${rec.type}) بتاريخ ${rec.hijriDate} الموافق ${rec.gregDate}م:\n` +
+            `• التفاصيل: ${rec.actualTimeText}\n` +
+            `• المدة المحتسبة: ${rec.hours} ساعة و ${rec.minutes} دقيقة\n` +
+            `• حالة العذر: ${rec.excuse}\n` +
+            (rec.notes ? `• ملاحظات: ${rec.notes}\n` : '') +
+            `\nنأمل المتابعة والتواصل مع إدارة المدرسة.\nمع خالص التحية والتقدير.`;
     }
 
-    function openWhatsAppModalWithData(payload) {
-        activeWaTargetName = payload.name || '';
-        activeWaTargetRole = payload.role || '';
-        activeWaTargetCategory = payload.category || resolveRecordCategory(payload);
+    function openWhatsAppForRecord(id) {
+        const rec = records.find(r => r.id === id);
+        if (!rec) return;
+        const dirEntry = directoryPeople.find(p => p.name === rec.name);
+        activeWaTargetName = rec.name;
+        activeWaTargetRole = rec.role || '-';
+        activeWaTargetCategory = resolveRecordCategory(rec);
 
-        const recipientPrefix = activeWaTargetCategory === 'طالب' ? 'ولي أمر الطالب: ' : 'الموظف / المعلم: ';
-        document.getElementById('waRecipientTitle').value = recipientPrefix + activeWaTargetName;
-        document.getElementById('waPhoneNumber').value = payload.phone || getPersonPhoneFromDirectory(activeWaTargetName) || '';
+        document.getElementById('waRecipientTitle').value = `${rec.name} (${activeWaTargetCategory})`;
+        document.getElementById('waPhoneNumber').value = rec.phone || (dirEntry ? dirEntry.phone : '') || '';
+        document.getElementById('waMessageText').value = buildWhatsAppMessageText(rec);
+        document.getElementById('whatsappModal').classList.add('open');
+    }
 
-        const totalAbsences = records.filter(r => r.name === activeWaTargetName && r.type === 'غياب').length;
-        document.getElementById('waMessageText').value = buildWhatsAppMessage({
-            ...payload,
-            category: activeWaTargetCategory,
-            totalAbsences
-        });
+    function openFrequentAbsenceWhatsApp(name, count) {
+        const dirEntry = directoryPeople.find(p => p.name === name);
+        const sampleRec = records.find(r => r.name === name) || { name, role: '-', category: 'طالب' };
+        const cat = resolveRecordCategory(sampleRec);
+        const school = settings.schoolName || 'إدارة المدرسة';
 
+        activeWaTargetName = name;
+        activeWaTargetRole = sampleRec.role || '-';
+        activeWaTargetCategory = cat;
+
+        const greeting = cat === 'طالب'
+            ? `المكرم ولي أمر الطالب / ${name} المحترم`
+            : `المكرم الأستاذ / ${name} المحترم`;
+
+        document.getElementById('waRecipientTitle').value = `${name} (غياب متكرر: ${count} أيام)`;
+        document.getElementById('waPhoneNumber').value = (dirEntry ? dirEntry.phone : '') || sampleRec.phone || '';
+        document.getElementById('waMessageText').value =
+            `${greeting}\nالسلام عليكم ورحمة الله وبركاته،،\n` +
+            `نود إشعاركم من ${school} بتكرار الغياب بإجمالي (${count}) أيام حتى تاريخه.\n` +
+            `نأمل سرعة التواصل مع إدارة المدرسة لتوضيح الأسباب وتقديم الأعذار الرسمية.\nمع خالص التحية.`;
+        document.getElementById('whatsappModal').classList.add('open');
+    }
+
+    function openWhatsAppFromForm() {
+        const name = document.getElementById('inputName').value.trim() || 'المستفيد';
+        const type = document.getElementById('inputType').value;
+        const gregDate = document.getElementById('inputDate').value;
+        const hijriDate = toHijriNumeric(gregDate);
+        const excuse = document.getElementById('inputExcuse').value;
+        const notes = document.getElementById('inputNotes').value.trim();
+        const { hours, minutes } = recalculateDuration();
+        const dirEntry = directoryPeople.find(p => p.name === name);
+
+        const tempRec = {
+            name,
+            role: dirEntry ? dirEntry.role : '-',
+            category: dirEntry ? dirEntry.category : 'موظف',
+            type,
+            gregDate,
+            hijriDate,
+            actualTimeText: type === 'تأخير' ? `حضور: ${document.getElementById('inputArrivalTime').value}` : type,
+            hours,
+            minutes,
+            excuse,
+            notes
+        };
+
+        activeWaTargetName = name;
+        activeWaTargetRole = tempRec.role;
+        activeWaTargetCategory = tempRec.category;
+
+        document.getElementById('waRecipientTitle').value = name;
+        document.getElementById('waPhoneNumber').value = document.getElementById('inputPhone').value.trim() || (dirEntry ? dirEntry.phone : '');
+        document.getElementById('waMessageText').value = buildWhatsAppMessageText(tempRec);
         document.getElementById('whatsappModal').classList.add('open');
     }
 
@@ -4165,336 +4035,175 @@
         document.getElementById('whatsappModal').classList.remove('open');
     }
 
-    function openWhatsAppForRecord(recordId) {
-        const rec = records.find(r => r.id === recordId);
-        if (!rec) return;
-        openWhatsAppModalWithData(rec);
-    }
-
-    function openWhatsAppForFrequentPerson(personName) {
-        const personRecords = records.filter(r => r.name === personName);
-        const latestAbsence = personRecords.find(r => r.type === 'غياب') || personRecords[0];
-        if (!latestAbsence) return;
-        openWhatsAppModalWithData(latestAbsence);
-    }
-
-    function openWhatsAppFromForm() {
-        const name = document.getElementById('inputName').value.trim();
-        if (!name) {
-            notify('يرجى إدخال أو اختيار اسم الطالب أو الموظف أولاً', 'error');
-            return;
-        }
-        const roleEl = document.getElementById('inputRole');
-        const role = roleEl ? (roleEl.value.trim() || '-') : '-';
-        const type = document.getElementById('inputType').value;
-        const gregDate = document.getElementById('inputDate').value;
-        const hijriDate = toHijriNumeric(gregDate);
-        const excuse = document.getElementById('inputExcuse').value;
-        const phone = document.getElementById('inputPhone').value.trim();
-        const { hours, minutes } = recalculateDuration();
-
-        let actualTimeText = '-';
-        if (type === 'تأخير') {
-            actualTimeText = `حضور: ${document.getElementById('inputArrivalTime').value || '--:--'}`;
-        } else if (type === 'غياب') {
-            actualTimeText = `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`;
-        } else if (type === 'استئذان') {
-            actualTimeText = `خروج: ${document.getElementById('inputPermOut').value || '--:--'} | عودة: ${document.getElementById('inputPermReturn').value || settings.officialEnd}`;
-        }
-
-        openWhatsAppModalWithData({
-            name,
-            role,
-            phone,
-            type,
-            gregDate,
-            hijriDate,
-            actualTimeText,
-            hours,
-            minutes,
-            excuse
-        });
-    }
-
-    async function submitAndSendWhatsApp(e) {
-        e.preventDefault();
-        const name = document.getElementById('inputName').value.trim();
-        if (!name) {
-            notify('يرجى إدخال الاسم قبل الحفظ والإرسال', 'error');
-            return;
-        }
-        const roleEl = document.getElementById('inputRole');
-        const formSnapshot = {
-            name,
-            role: roleEl ? (roleEl.value.trim() || '-') : '-',
-            phone: document.getElementById('inputPhone').value.trim(),
-            type: document.getElementById('inputType').value,
-            gregDate: document.getElementById('inputDate').value,
-            hijriDate: toHijriNumeric(document.getElementById('inputDate').value),
-            excuse: document.getElementById('inputExcuse').value,
-            ...recalculateDuration(),
-            actualTimeText: document.getElementById('inputType').value === 'تأخير'
-                ? `حضور: ${document.getElementById('inputArrivalTime').value || '--:--'}`
-                : document.getElementById('inputType').value === 'غياب'
-                    ? `يوم كامل (${settings.officialStart} - ${settings.officialEnd})`
-                    : `خروج: ${document.getElementById('inputPermOut').value || '--:--'} | عودة: ${document.getElementById('inputPermReturn').value || settings.officialEnd}`
-        };
-
-        await submitAttendanceRecord(e);
-        openWhatsAppModalWithData(formSnapshot);
-    }
-
     function executeSendWhatsApp() {
         const rawPhone = document.getElementById('waPhoneNumber').value.trim();
-        const message = document.getElementById('waMessageText').value.trim();
-        const intlPhone = normalizeSaudiPhone(rawPhone);
-
-        if (!intlPhone || intlPhone.length < 10) {
-            notify('يرجى إدخال رقم جوال صحيح (مثال: 05XXXXXXXX)', 'error');
+        const msg = document.getElementById('waMessageText').value.trim();
+        const intlPhone = formatPhoneForWhatsApp(rawPhone);
+        if (!intlPhone) {
+            notifyToast('يرجى إدخال رقم جوال صحيح (مثال: 05XXXXXXXX)', 'error');
             return;
         }
-
-        /* حفظ رقم الجوال في الدليل والسجلات المرتبطة تلقائياً للاستخدام المستقبلي */
         if (activeWaTargetName) {
-            autoSavePersonToDirectory(activeWaTargetName, activeWaTargetRole, rawPhone);
+            upsertDirectoryPerson(activeWaTargetName, activeWaTargetRole, activeWaTargetCategory, rawPhone);
             records.forEach(r => {
-                if (r.name === activeWaTargetName) r.phone = rawPhone;
+                if (r.name === activeWaTargetName) {
+                    r.phone = rawPhone;
+                    r.waSent = true;
+                }
             });
             persistRecords();
+            renderRecordsTable();
         }
-
-        const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(message)}`;
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
         closeWhatsAppModal();
-        notify('تم فتح واتساب وتجهيز الرسالة للإرسال', 'success');
+        window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     }
 
-    /* =========================================================
-       نظام الإرسال الجماعي الآمن عبر واتساب (الحد الأقصى 10 مستلمين)
-       ========================================================= */
-    function toggleRecordForBatch(recordId, checkboxEl) {
+    /* الإرسال الجماعي المتتابع الآمن (بحد أقصى 10 مستلمين في كل دفعة) */
+    function toggleBatchRowSelection(id, checkboxEl) {
         if (checkboxEl.checked) {
             if (selectedBatchIds.size >= MAX_BATCH_WHATSAPP) {
                 checkboxEl.checked = false;
-                notify(`الحد الأقصى للاختيار في الدفعة الواحدة هو (${MAX_BATCH_WHATSAPP}) أشخاص لحماية واتساب من الحظر. أرسل هذه الدفعة أولاً ثم اختر الـ 10 التاليين.`, 'error');
+                notifyToast(`الحد الأقصى للإرسال الجماعي هو ${MAX_BATCH_WHATSAPP} أشخاص في الدفعة الواحدة لحماية رقمك من الحظر`, 'error');
                 return;
             }
-            selectedBatchIds.add(recordId);
+            selectedBatchIds.add(id);
         } else {
-            selectedBatchIds.delete(recordId);
+            selectedBatchIds.delete(id);
         }
-        updateBatchSelectionUI();
+        updateBulkCounterUI();
     }
 
-    function updateBatchSelectionUI() {
-        /* تنظيف أي معرفات محذوفة */
-        const validIds = new Set(records.map(r => r.id));
-        selectedBatchIds.forEach(id => {
-            if (!validIds.has(id)) selectedBatchIds.delete(id);
-        });
-
-        const count = selectedBatchIds.size;
-        const counterEl = document.getElementById('bulkSelectedCounter');
-        const openBtn = document.getElementById('btnOpenBatchWa');
-
-        if (counterEl) {
-            counterEl.innerHTML = `<i class="fa-brands fa-whatsapp"></i> المحدد للإرسال الجماعي: <strong>${count}</strong> / ${MAX_BATCH_WHATSAPP} كحد أقصى`;
-            if (count >= MAX_BATCH_WHATSAPP) {
-                counterEl.classList.add('limit-reached');
-            } else {
-                counterEl.classList.remove('limit-reached');
-            }
-        }
-        if (openBtn) {
-            openBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> تجهيز الإرسال الجماعي (${count})`;
-        }
+    function selectNextBatchOfTen() {
+        selectedBatchIds.clear();
+        const filtered = getFilteredRecordsSnapshot();
+        const candidates = filtered.filter(r => !r.waSent).slice(0, MAX_BATCH_WHATSAPP);
+        const listToPick = candidates.length > 0 ? candidates : filtered.slice(0, MAX_BATCH_WHATSAPP);
+        listToPick.forEach(r => selectedBatchIds.add(r.id));
+        renderRecordsTable();
+        updateBulkCounterUI();
+        notifyToast(`تم تحديد (${selectedBatchIds.size}) سجلات للدفعة الحالية`, 'info');
     }
 
     function clearBatchSelection() {
         selectedBatchIds.clear();
         renderRecordsTable();
-        notify('تم إلغاء تحديد القائمة الجماعية', 'info');
+        updateBulkCounterUI();
     }
 
-    function selectNextBatchOfTen() {
-        /* اختيار أول 10 سجلات لم يتم إرسال واتساب لها بعد حسب الفلترة الحالية */
-        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
-        const fType = document.getElementById('filterType').value;
-        const fFrom = document.getElementById('filterFrom').value;
-        const fTo = document.getElementById('filterTo').value;
-
-        const candidates = records.filter(r => {
-            const matchQ = !q ||
-                r.name.toLowerCase().includes(q) ||
-                (r.role && r.role.toLowerCase().includes(q)) ||
-                (r.notes && r.notes.toLowerCase().includes(q));
-            const matchType = fType === 'الكل' || r.type === fType;
-            const matchFrom = !fFrom || r.gregDate >= fFrom;
-            const matchTo = !fTo || r.gregDate <= fTo;
-            return matchQ && matchType && matchFrom && matchTo && !r.waSent;
-        });
-
-        if (candidates.length === 0) {
-            notify('جميع السجلات المعروضة تم إرسال رسائل واتساب لها مسبقاً', 'info');
-            return;
+    function updateBulkCounterUI() {
+        const count = selectedBatchIds.size;
+        const counterEl = document.getElementById('bulkSelectedCounter');
+        const btnOpen = document.getElementById('btnOpenBatchWa');
+        if (counterEl) {
+            counterEl.innerHTML = `<i class="fa-brands fa-whatsapp"></i> المحدد للإرسال الجماعي: <strong>${count}</strong> / ${MAX_BATCH_WHATSAPP} كحد أقصى`;
+            counterEl.classList.toggle('limit-reached', count >= MAX_BATCH_WHATSAPP);
         }
-
-        selectedBatchIds.clear();
-        candidates.slice(0, MAX_BATCH_WHATSAPP).forEach(r => selectedBatchIds.add(r.id));
-        renderRecordsTable();
-        notify(`تم تحديد (${selectedBatchIds.size}) مستلمين كدفعة جاهزة للإرسال`, 'success');
+        if (btnOpen) {
+            btnOpen.innerHTML = `<i class="fa-solid fa-paper-plane"></i> تجهيز الإرسال الجماعي (${count})`;
+        }
     }
 
     function openBatchWhatsAppModal() {
         if (selectedBatchIds.size === 0) {
-            notify('يرجى تحديد اسم واحد على الأقل (بحد أقصى 10 أشخاص) من الجدول أولاً', 'error');
+            notifyToast('يرجى تحديد سجل واحد على الأقل (حتى 10 سجلات) من الجدول أولاً', 'error');
             return;
         }
-
-        stopSafeSequentialWhatsApp();
-        batchQueueItems = [];
-
-        selectedBatchIds.forEach(id => {
+        batchQueueItems = Array.from(selectedBatchIds).map(id => {
             const rec = records.find(r => r.id === id);
-            if (!rec) return;
-            const category = resolveRecordCategory(rec);
-            const totalAbsences = records.filter(x => x.name === rec.name && x.type === 'غياب').length;
-            const phone = rec.phone || getPersonPhoneFromDirectory(rec.name) || '';
-            const message = buildWhatsAppMessage({
-                ...rec,
-                category,
-                totalAbsences
-            });
-
-            batchQueueItems.push({
+            if (!rec) return null;
+            const dir = directoryPeople.find(p => p.name === rec.name);
+            return {
                 recordId: rec.id,
                 name: rec.name,
-                role: rec.role,
-                category,
-                type: rec.type,
-                phone,
-                message,
+                role: rec.role || '-',
+                category: resolveRecordCategory(rec),
+                phone: rec.phone || (dir ? dir.phone : '') || '',
+                message: buildWhatsAppMessageText(rec),
                 sent: false
-            });
-        });
+            };
+        }).filter(Boolean);
 
-        renderBatchQueueList();
+        renderBatchQueueUI(-1);
         document.getElementById('batchWhatsappModal').classList.add('open');
     }
 
     function closeBatchWhatsAppModal() {
         stopSafeSequentialWhatsApp();
         document.getElementById('batchWhatsappModal').classList.remove('open');
-        renderRecordsTable();
     }
 
-    function updateBatchItemPhone(idx, newVal) {
-        if (!batchQueueItems[idx]) return;
-        batchQueueItems[idx].phone = newVal.trim();
-        const item = batchQueueItems[idx];
-        if (item.phone) {
-            autoSavePersonToDirectory(item.name, item.role, item.phone);
-            const rec = records.find(r => r.id === item.recordId);
-            if (rec) rec.phone = item.phone;
-            persistRecords();
-        }
-    }
-
-    function renderBatchQueueList() {
+    function renderBatchQueueUI(activeIdx) {
         const container = document.getElementById('batchQueueContainer');
-        const sentCount = batchQueueItems.filter(x => x.sent).length;
+        const sentCount = batchQueueItems.filter(i => i.sent).length;
         document.getElementById('batchModalProgress').textContent = `${sentCount} / ${batchQueueItems.length}`;
 
-        container.innerHTML = batchQueueItems.map((item, idx) => {
-            const targetTag = item.category === 'طالب' ? 'ولي أمر الطالب' : 'الموظف';
-            const statusHtml = item.sent
-                ? `<span style="color:#16a34a; font-size:0.8rem; font-weight:800;"><i class="fa-solid fa-circle-check"></i> تم الإرسال</span>`
-                : `<button type="button" class="btn btn-whatsapp btn-sm" onclick="sendSingleBatchItem(${idx})"><i class="fa-brands fa-whatsapp"></i> إرسال الآن</button>`;
-
-            return `
-                <div id="batchCard_${idx}" class="batch-item-card ${item.sent ? 'sent' : ''}">
-                    <div style="display:flex; align-items:center; gap:0.65rem; flex:1; min-width:200px;">
-                        <span class="batch-step-num">${item.sent ? '✓' : idx + 1}</span>
-                        <div>
-                            <div style="font-weight:800; font-size:0.9rem; color:var(--text-dark);">${safeHtml(item.name)}</div>
-                            <div style="font-size:0.76rem; color:var(--text-gray);">${targetTag} • حركة: <strong>${item.type}</strong></div>
-                        </div>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                        <input type="text" class="batch-phone-input" value="${safeHtml(item.phone)}"
-                               placeholder="05XXXXXXXX" onchange="updateBatchItemPhone(${idx}, this.value)">
-                        ${statusHtml}
+        container.innerHTML = batchQueueItems.map((item, idx) => `
+            <div class="batch-item-card ${item.sent ? 'sent' : ''} ${idx === activeIdx ? 'active-step' : ''}">
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <span class="batch-step-num">${item.sent ? '✓' : idx + 1}</span>
+                    <div>
+                        <strong style="font-size:0.9rem;">${escapeHtml(item.name)}</strong>
+                        <div style="font-size:0.75rem; color:#64748b;">${escapeHtml(item.role)} (${item.category})</div>
                     </div>
                 </div>
-            `;
-        }).join('');
+                <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                    <input type="text" class="batch-phone-input" value="${escapeHtml(item.phone)}"
+                           onchange="updateBatchItemPhone(${idx}, this.value)" placeholder="05XXXXXXXX">
+                    <button type="button" class="btn btn-whatsapp btn-sm" onclick="sendSingleBatchItem(${idx})">
+                        <i class="fa-brands fa-whatsapp"></i> ${item.sent ? 'إعادة الإرسال' : 'إرسال الآن'}
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function updateBatchItemPhone(idx, newPhone) {
+        if (batchQueueItems[idx]) {
+            batchQueueItems[idx].phone = newPhone.trim();
+        }
     }
 
     function sendSingleBatchItem(idx) {
         const item = batchQueueItems[idx];
         if (!item) return false;
-
-        const intlPhone = normalizeSaudiPhone(item.phone);
-        if (!intlPhone || intlPhone.length < 10) {
-            notify(`يرجى إدخال رقم جوال صحيح لـ (${item.name}) قبل الإرسال`, 'error');
+        const intlPhone = formatPhoneForWhatsApp(item.phone);
+        if (!intlPhone) {
+            notifyToast(`رقم الجوال غير مكتمل للمستلم: ${item.name}`, 'error');
             return false;
         }
-
-        const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(item.message)}`;
-        window.open(waUrl, '_blank', 'noopener,noreferrer');
-
-        item.sent = true;
+        upsertDirectoryPerson(item.name, item.role, item.category, item.phone);
         const rec = records.find(r => r.id === item.recordId);
         if (rec) {
-            rec.waSent = true;
             rec.phone = item.phone;
+            rec.waSent = true;
         }
+        item.sent = true;
         persistRecords();
-        renderBatchQueueList();
+        renderRecordsTable();
+        renderBatchQueueUI(idx);
+        window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(item.message)}`, '_blank', 'noopener,noreferrer');
         return true;
     }
 
     function startSafeSequentialWhatsApp() {
-        const nextIndex = batchQueueItems.findIndex(item => !item.sent);
-        if (nextIndex === -1) {
-            notify('اكتمل إرسال جميع رسائل هذه الدفعة بنجاح!', 'success');
-            stopSafeSequentialWhatsApp();
-            return;
-        }
-
+        if (batchTimerId) return;
         document.getElementById('btnStartSequentialSend').style.display = 'none';
         document.getElementById('btnStopSequentialSend').style.display = 'inline-flex';
-        document.getElementById('batchStatusText').textContent = 'جاري الإرسال المتتابع الآمن...';
+        document.getElementById('batchStatusText').textContent = 'جاري الإرسال المتتابع الآمن (كل 4 ثوانٍ)...';
 
-        /* إرسال أول رسالة غير مرسلة فوراً ثم جدولة البقية بفاصل 4 ثوانٍ */
-        const firstSent = sendSingleBatchItem(nextIndex);
-        if (!firstSent) {
-            stopSafeSequentialWhatsApp();
-            return;
-        }
-
-        let countdown = 4;
-        batchTimerId = setInterval(() => {
-            const upcomingIdx = batchQueueItems.findIndex(item => !item.sent);
-            if (upcomingIdx === -1) {
+        const processNext = () => {
+            const nextIdx = batchQueueItems.findIndex(i => !i.sent);
+            if (nextIdx === -1) {
                 stopSafeSequentialWhatsApp();
-                document.getElementById('batchStatusText').textContent = 'اكتمل إرسال الدفعة بالكامل ✓';
-                notify('تم إرسال جميع رسائل الدفعة (10 كحد أقصى) بأمان!', 'success');
+                document.getElementById('batchStatusText').textContent = 'اكتمل إرسال جميع رسائل الدفعة بنجاح!';
+                notifyToast('اكتمل إرسال الدفعة الحالية بنجاح', 'success');
                 return;
             }
+            sendSingleBatchItem(nextIdx);
+        };
 
-            countdown--;
-            if (countdown > 0) {
-                document.getElementById('batchStatusText').textContent = `الرسالة التالية (${batchQueueItems[upcomingIdx].name}) خلال ${countdown} ثوانٍ...`;
-            } else {
-                const ok = sendSingleBatchItem(upcomingIdx);
-                if (!ok) {
-                    stopSafeSequentialWhatsApp();
-                    return;
-                }
-                countdown = 4;
-            }
-        }, 1000);
+        processNext();
+        batchTimerId = setInterval(processNext, 4000);
     }
 
     function stopSafeSequentialWhatsApp() {
@@ -4502,189 +4211,398 @@
             clearInterval(batchTimerId);
             batchTimerId = null;
         }
-        const startBtn = document.getElementById('btnStartSequentialSend');
-        const stopBtn = document.getElementById('btnStopSequentialSend');
-        const statusTxt = document.getElementById('batchStatusText');
-        if (startBtn) startBtn.style.display = 'inline-flex';
-        if (stopBtn) stopBtn.style.display = 'none';
-        if (statusTxt) statusTxt.textContent = 'متوقف / جاهز للاستئناف';
+        const btnStart = document.getElementById('btnStartSequentialSend');
+        const btnStop = document.getElementById('btnStopSequentialSend');
+        if (btnStart) btnStart.style.display = 'inline-flex';
+        if (btnStop) btnStop.style.display = 'none';
     }
 
     function finishBatchAndSelectNextTen() {
         stopSafeSequentialWhatsApp();
-        selectedBatchIds.clear();
         closeBatchWhatsAppModal();
         selectNextBatchOfTen();
     }
 
-    /* إبراز قائمة الأكثر غياباً في شريط علوي سريع الإرسال */
-    function renderFrequentAbsencesBanner() {
-        const strip = document.getElementById('frequentAbsentStrip');
-        const row = document.getElementById('frequentChipsRow');
-        if (!strip || !row) return;
+    /* =========================================================
+       التصدير والربط المباشر والاستعادة من ملفات Excel
+       ========================================================= */
+    function buildCategorySheets(wb, categoryRecords, sheetPrefix) {
+        const detailHeaders = [
+            'م', 'الاسم', 'الصفة / الصف', 'نوع الحركة',
+            'التاريخ الهجري', 'التاريخ الميلادي', 'الوقت الفعلي',
+            'الساعات', 'الدقائق', 'إجمالي الدقائق', 'حالة العذر', 'ملاحظات'
+        ];
+        const detailRows = categoryRecords.map((r, i) => [
+            i + 1, r.name, r.role || '-', r.type,
+            r.hijriDate, r.gregDate, r.actualTimeText,
+            Number(r.hours), Number(r.minutes), Number(r.totalMinutes),
+            r.excuse, r.notes || ''
+        ]);
+        const wsDetail = XLSX.utils.aoa_to_sheet([detailHeaders, ...detailRows]);
+        wsDetail['!cols'] = [
+            { wch: 5 }, { wch: 28 }, { wch: 18 }, { wch: 12 },
+            { wch: 16 }, { wch: 14 }, { wch: 26 },
+            { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 16 }, { wch: 28 }
+        ];
+        wsDetail['!views'] = [{ rightToLeft: true }];
+        XLSX.utils.book_append_sheet(wb, wsDetail, `سجل ${sheetPrefix}`);
 
-        const statsMap = {};
-        records.forEach(r => {
-            if (r.type === 'غياب') {
-                if (!statsMap[r.name]) {
-                    statsMap[r.name] = {
-                        name: r.name,
-                        role: r.role,
-                        category: resolveRecordCategory(r),
-                        count: 0
-                    };
-                }
-                statsMap[r.name].count++;
+        const map = {};
+        categoryRecords.forEach(r => {
+            if (!map[r.name]) {
+                map[r.name] = { name: r.name, role: r.role || '-', delayCount: 0, delayMins: 0, absEx: 0, absNoEx: 0, permCount: 0, permMins: 0 };
+            }
+            const m = map[r.name];
+            if (r.type === 'تأخير') {
+                m.delayCount++;
+                m.delayMins += Number(r.totalMinutes) || 0;
+            } else if (r.type === 'غياب') {
+                if (r.excuse === 'بدون عذر') m.absNoEx++;
+                else m.absEx++;
+            } else if (r.type === 'استئذان') {
+                m.permCount++;
+                m.permMins += Number(r.totalMinutes) || 0;
             }
         });
 
-        const frequentList = Object.values(statsMap)
-            .filter(item => item.count >= 2)
-            .sort((a, b) => b.count - a.count);
+        const summaryHeaders = [
+            'الاسم', 'الصفة / الصف',
+            'مرات التأخير', 'ساعات التأخير', 'دقائق التأخير',
+            'غياب بعذر', 'غياب بدون عذر', 'إجمالي أيام الغياب',
+            'مرات الاستئذان', 'ساعات الاستئذان', 'دقائق الاستئذان'
+        ];
+        const items = Object.values(map);
+        const summaryRows = items.map(s => [
+            s.name, s.role,
+            s.delayCount, Math.floor(s.delayMins / 60), s.delayMins % 60,
+            s.absEx, s.absNoEx, s.absEx + s.absNoEx,
+            s.permCount, Math.floor(s.permMins / 60), s.permMins % 60
+        ]);
 
-        if (frequentList.length === 0 || isManagerReadOnlyMode) {
-            strip.style.display = 'none';
+        const totalDelayMins = items.reduce((a, b) => a + b.delayMins, 0);
+        const totalPermMins = items.reduce((a, b) => a + b.permMins, 0);
+        summaryRows.push([
+            `الإجمالي العام (${sheetPrefix})`, '-',
+            items.reduce((a, b) => a + b.delayCount, 0),
+            Math.floor(totalDelayMins / 60),
+            totalDelayMins % 60,
+            items.reduce((a, b) => a + b.absEx, 0),
+            items.reduce((a, b) => a + b.absNoEx, 0),
+            items.reduce((a, b) => a + b.absEx + b.absNoEx, 0),
+            items.reduce((a, b) => a + b.permCount, 0),
+            Math.floor(totalPermMins / 60),
+            totalPermMins % 60
+        ]);
+
+        const wsSummary = XLSX.utils.aoa_to_sheet([summaryHeaders, ...summaryRows]);
+        wsSummary['!cols'] = [
+            { wch: 28 }, { wch: 18 }, { wch: 13 }, { wch: 14 }, { wch: 14 },
+            { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 14 }
+        ];
+        wsSummary['!views'] = [{ rightToLeft: true }];
+        XLSX.utils.book_append_sheet(wb, wsSummary, `إحصائية ${sheetPrefix}`);
+    }
+
+    function createWorkbook() {
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+        const staffRecords = records.filter(r => resolveRecordCategory(r) === 'موظف');
+        const studentRecords = records.filter(r => resolveRecordCategory(r) === 'طالب');
+        buildCategorySheets(wb, staffRecords, 'الموظفين');
+        buildCategorySheets(wb, studentRecords, 'الطلاب');
+        return wb;
+    }
+
+    function updateExcelSyncUI(isConnected, labelOverride) {
+        const pill = document.getElementById('excelSyncPill');
+        const lbl = document.getElementById('excelSyncLabel');
+        const desc = document.getElementById('excelSyncDesc');
+        const btnUnlink = document.getElementById('btnUnlinkExcel');
+
+        if (isConnected) {
+            pill.className = 'sync-pill on';
+            lbl.textContent = labelOverride || `مرتبط: ${excelFileName}`;
+            btnUnlink.style.display = 'inline-flex';
+        } else {
+            pill.className = 'sync-pill off';
+            lbl.textContent = 'غير مرتبط بملف';
+            btnUnlink.style.display = 'none';
+            desc.textContent = 'اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.';
+        }
+    }
+
+    async function linkExistingExcelFile() {
+        if (!('showOpenFilePicker' in window)) {
+            isAutoDownloadSyncMode = true;
+            excelFileName = 'سجل_المزامنة_التلقائية.xlsx';
+            updateExcelSyncUI(true, 'مزامنة تلقائية مفعلة');
+            exportStandaloneExcel();
             return;
         }
+        try {
+            const [handle] = await window.showOpenFilePicker({
+                types: [{
+                    description: 'ملف إكسل (Excel)',
+                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                }]
+            });
+            const perm = await handle.requestPermission({ mode: 'readwrite' });
+            if (perm !== 'granted') {
+                notifyToast('لم يتم منح صلاحية الكتابة على الملف', 'error');
+                return;
+            }
+            excelFileHandle = handle;
+            excelFileName = handle.name;
+            isAutoDownloadSyncMode = false;
+            await syncLinkedExcelIfActive();
+            updateExcelSyncUI(true);
+            notifyToast(`تم ربط ملف Excel بنجاح: ${excelFileName}`, 'success');
+        } catch (err) {
+            if (err.name === 'SecurityError') {
+                isAutoDownloadSyncMode = true;
+                excelFileName = 'سجل_المزامنة_التلقائية.xlsx';
+                updateExcelSyncUI(true, 'مزامنة تلقائية (وضع المعاينة)');
+                exportStandaloneExcel();
+            } else if (err.name !== 'AbortError') {
+                notifyToast('تعذر ربط الملف المختار', 'error');
+            }
+        }
+    }
 
-        strip.style.display = 'flex';
-        row.innerHTML = frequentList.map(item => {
-            const label = item.category === 'طالب' ? 'ولي أمر الطالب' : 'الموظف';
-            return `
-                <div class="freq-person-chip">
-                    <span style="font-weight: 800; color: var(--text-dark);">${safeHtml(item.name)}</span>
-                    <span class="freq-count-pill">${item.count} أيام غياب</span>
-                    <button type="button" class="btn btn-whatsapp btn-sm" style="height: 28px; padding: 0 0.6rem; font-size: 0.76rem;"
-                            onclick="openWhatsAppForFrequentPerson('${safeHtml(item.name).replace(/'/g, "\\'")}')">
-                        <i class="fa-brands fa-whatsapp"></i> مراسلة ${label}
-                    </button>
-                </div>
-            `;
-        }).join('');
+    async function linkNewExcelFile() {
+        if (!('showSaveFilePicker' in window)) {
+            isAutoDownloadSyncMode = true;
+            excelFileName = 'سجل_الغياب_والتأخير_المباشر.xlsx';
+            updateExcelSyncUI(true, 'مزامنة تلقائية مفعلة');
+            exportStandaloneExcel();
+            return;
+        }
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: 'سجل_الغياب_والتأخير_المباشر.xlsx',
+                types: [{
+                    description: 'ملف إكسل (Excel)',
+                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                }]
+            });
+            excelFileHandle = handle;
+            excelFileName = handle.name;
+            isAutoDownloadSyncMode = false;
+            await syncLinkedExcelIfActive();
+            updateExcelSyncUI(true);
+            notifyToast(`تم إنشاء وربط الملف بنجاح: ${excelFileName}`, 'success');
+        } catch (err) {
+            if (err.name === 'SecurityError') {
+                isAutoDownloadSyncMode = true;
+                excelFileName = 'سجل_الغياب_والتأخير_المباشر.xlsx';
+                updateExcelSyncUI(true, 'مزامنة تلقائية (وضع المعاينة)');
+                exportStandaloneExcel();
+            } else if (err.name !== 'AbortError') {
+                notifyToast('تعذر إنشاء ملف الربط', 'error');
+            }
+        }
+    }
+
+    async function syncLinkedExcelIfActive() {
+        if (!excelFileHandle && !isAutoDownloadSyncMode) return;
+        const nowTime = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (excelFileHandle) {
+            try {
+                const wb = createWorkbook();
+                const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const writable = await excelFileHandle.createWritable();
+                await writable.write(out);
+                await writable.close();
+                document.getElementById('excelSyncDesc').textContent =
+                    `مرتبط حالياً بالملف (${excelFileName}) — آخر انعكاس تلقائي للبيانات: ${nowTime}`;
+            } catch (err) {
+                notifyToast('تنبيه: أغلق ملف Excel من برنامج إكسل ليتمكن النظام من تحديثه تلقائياً', 'error');
+            }
+        } else if (isAutoDownloadSyncMode) {
+            exportStandaloneExcel();
+            document.getElementById('excelSyncDesc').textContent =
+                `المزامنة التلقائية نشطة — تم تحديث النسخة في: ${nowTime}`;
+        }
+    }
+
+    function unlinkExcelFile() {
+        excelFileHandle = null;
+        excelFileName = '';
+        isAutoDownloadSyncMode = false;
+        updateExcelSyncUI(false);
+        notifyToast('تم فك الارتباط بملف Excel بنجاح', 'info');
+    }
+
+    function exportStandaloneExcel() {
+        const wb = createWorkbook();
+        const dateTag = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `سجل_الغياب_والتأخير_${dateTag}.xlsx`);
+        notifyToast('تم تصدير ملف Excel بنجاح (مفروز للموظفين والطلاب)', 'success');
+    }
+
+    function restoreFromExcelFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const wb = XLSX.read(data, { type: 'array' });
+                const restored = [];
+
+                wb.SheetNames.forEach(sheetName => {
+                    if (sheetName.startsWith('إحصائية')) return;
+                    const ws = wb.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(ws);
+                    const cat = sheetName.includes('الطلاب') ? 'طالب' : 'موظف';
+                    rows.forEach((row, idx) => {
+                        if (!row['الاسم']) return;
+                        const hours = Number(row['الساعات']) || 0;
+                        const minutes = Number(row['الدقائق']) || 0;
+                        const totalMinutes = Number(row['إجمالي الدقائق']) || (hours * 60 + minutes);
+                        const gregDate = String(row['التاريخ الميلادي'] || new Date().toISOString().slice(0, 10));
+                        restored.push({
+                            id: Date.now() + restored.length + idx,
+                            name: String(row['الاسم']).trim(),
+                            role: String(row['الصفة / الصف'] || '-').trim(),
+                            category: cat,
+                            phone: '',
+                            type: String(row['نوع الحركة'] || 'تأخير').trim(),
+                            gregDate,
+                            hijriDate: String(row['التاريخ الهجري'] || toHijriNumeric(gregDate)),
+                            actualTimeText: String(row['الوقت الفعلي'] || '-'),
+                            rawArrival: '',
+                            rawOut: '',
+                            rawRet: '',
+                            hours,
+                            minutes,
+                            totalMinutes,
+                            excuse: String(row['حالة العذر'] || 'بدون عذر'),
+                            notes: String(row['ملاحظات'] || '').trim(),
+                            waSent: false
+                        });
+                    });
+                });
+
+                if (restored.length === 0) {
+                    notifyToast('لم يتم العثور على سجلات صالحة داخل الملف', 'error');
+                    return;
+                }
+
+                const replaceAll = await showCustomConfirm(
+                    `تم العثور على (${restored.length}) سجل في ملف Excel.\nاضغط (موافق) لاستبدال السجلات الحالية، أو (إلغاء) لدمجها مع السجلات الحالية.`
+                );
+                records = replaceAll ? restored : [...restored, ...records];
+                restored.forEach(r => upsertDirectoryPerson(r.name, r.role, r.category, r.phone));
+                persistRecords();
+                renderRecordsTable();
+                refreshKpis();
+                notifyToast(`تمت استعادة (${restored.length}) سجل بنجاح`, 'success');
+                await syncLinkedExcelIfActive();
+            } catch (err) {
+                notifyToast('حدث خطأ أثناء قراءة ملف Excel', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.readAsArrayBuffer(file);
     }
 
     /* =========================================================
-       دوال إدارة عناصر الدليل، التخزين المحلي، الإعدادات، و Excel
+       الإعدادات، الشعار، التخزين المحلي، الطباعة، والإشعارات
        ========================================================= */
-    function selectPersonFromModal(personId) {
-        selectPersonFromDropdown(personId);
-        closeDirectoryModal();
-        notify('تم اختيار الاسم وتعبئة بياناته في النموذج', 'success');
-    }
-
-    async function deleteDirectoryItem(personId) {
-        const ok = await askConfirmation('هل تريد حذف هذا الاسم من دليل الأسماء؟', 'حذف اسم من الدليل', 'نعم، احذف', 'إلغاء');
-        if (!ok) return;
-        directoryPeople = directoryPeople.filter(p => String(p.id) !== String(personId));
-        persistDirectory();
-        notify('تم حذف الاسم من الدليل', 'success');
-    }
-
-    async function clearEntireDirectory() {
-        if (directoryPeople.length === 0) return;
-        const ok = await askConfirmation('هل أنت متأكد من مسح جميع الأسماء المسجلة في الدليل؟', 'مسح دليل الأسماء', 'نعم، امسح الدليل', 'تراجع');
-        if (!ok) return;
-        directoryPeople = [];
-        persistDirectory();
-        notify('تم مسح دليل الأسماء بالكامل', 'success');
-    }
-
     function loadFromStorage() {
         try {
-            const rawRecords = localStorage.getItem(RECORDS_KEY);
-            if (rawRecords) {
-                const parsed = JSON.parse(rawRecords);
-                if (Array.isArray(parsed)) records = parsed;
-            }
-        } catch (err) {
-            records = [];
-        }
+            const r = localStorage.getItem(RECORDS_KEY);
+            if (r) records = JSON.parse(r);
+        } catch (e) { records = []; }
 
         try {
-            const rawSettings = localStorage.getItem(SETTINGS_KEY);
-            if (rawSettings) {
-                const parsedSet = JSON.parse(rawSettings);
-                if (parsedSet && typeof parsedSet === 'object') {
-                    settings = { ...settings, ...parsedSet };
-                }
-            }
-        } catch (err) {
-            console.warn('تعذر قراءة الإعدادات المحفوظة');
-        }
+            const s = localStorage.getItem(SETTINGS_KEY);
+            if (s) settings = { ...settings, ...JSON.parse(s) };
+        } catch (e) {}
 
         try {
-            const rawDir = localStorage.getItem(DIRECTORY_KEY);
-            if (rawDir) {
-                const parsedDir = JSON.parse(rawDir);
-                if (Array.isArray(parsedDir)) directoryPeople = parsedDir;
-            }
-        } catch (err) {
-            directoryPeople = [];
-        }
+            const d = localStorage.getItem(DIRECTORY_KEY);
+            if (d) directoryPeople = JSON.parse(d);
+        } catch (e) { directoryPeople = []; }
     }
 
     function persistRecords() {
-        try {
-            localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
-        } catch (err) {
-            notify('تعذر حفظ البيانات محلياً بسبب امتلاء مساحة التخزين', 'error');
-        }
+        try { localStorage.setItem(RECORDS_KEY, JSON.stringify(records)); } catch (e) {}
     }
 
     function persistSettings() {
-        try {
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        } catch (err) {
-            notify('تعذر حفظ الإعدادات محلياً (قد يكون حجم الشعار كبيراً)', 'error');
-        }
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
     }
 
-    function syncSettingsToUI() {
-        const dailyHrs = Number(settings.dailyWorkHours) || 7;
-        const dailyMins = Math.round(dailyHrs * 60);
+    function persistDirectory() {
+        try { localStorage.setItem(DIRECTORY_KEY, JSON.stringify(directoryPeople)); } catch (e) {}
+        const badge = document.getElementById('hdrDirCount');
+        if (badge) badge.textContent = directoryPeople.length;
+    }
 
+    function syncSettingsToScreen() {
         document.getElementById('hdrEduDept').textContent = settings.eduDept || 'الإدارة العامة للتعليم';
         document.getElementById('hdrSchoolName').textContent = settings.schoolName || 'اسم المدرسة (اضغط الإعدادات للتخصيص)';
-        document.getElementById('hdrStartTime').textContent = settings.officialStart || '07:00';
-        document.getElementById('hdrEndTime').textContent = settings.officialEnd || '13:30';
-        document.getElementById('badgeStart').textContent = settings.officialStart || '07:00';
-        document.getElementById('badgeEnd').textContent = settings.officialEnd || '13:30';
+        document.getElementById('hdrStartTime').textContent = settings.officialStart;
+        document.getElementById('hdrEndTime').textContent = settings.officialEnd;
+        document.getElementById('badgeStart').textContent = settings.officialStart;
+        document.getElementById('badgeEnd').textContent = settings.officialEnd;
 
-        const badgeQuota = document.getElementById('badgeDailyQuota');
-        const ruleTxt = document.getElementById('ruleDailyHoursText');
-        if (badgeQuota) badgeQuota.textContent = `${dailyHrs} ساعات`;
-        if (ruleTxt) ruleTxt.textContent = `${dailyHrs} ساعات / ${dailyMins} دقيقة`;
-
-        document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart || '07:00');
-        document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd || '13:30');
+        const qHrs = Number(settings.dailyWorkHours) || 7;
+        document.getElementById('badgeDailyQuota').textContent = `${qHrs} ساعات`;
+        document.getElementById('ruleDailyHoursText').textContent = `${qHrs} ساعات / ${Math.round(qHrs * 60)} دقيقة`;
+        document.querySelectorAll('.txt-start').forEach(el => el.textContent = settings.officialStart);
+        document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd);
 
         document.getElementById('printRecorder').textContent = settings.recorderName || '........................................';
         document.getElementById('printPrincipal').textContent = settings.principalName || '........................................';
+        document.getElementById('hdrDirCount').textContent = directoryPeople.length;
 
         const logoImg = document.getElementById('headerLogoImage');
-        const logoPlaceholder = document.getElementById('logoPlaceholder');
-        const logoDropZone = document.getElementById('logoDropZone');
-        const btnRemoveLogo = document.getElementById('btnRemoveLogo');
+        const logoPh = document.getElementById('logoPlaceholder');
+        const dropZone = document.getElementById('logoDropZone');
+        const btnRem = document.getElementById('btnRemoveLogo');
 
         if (settings.logoDataUrl) {
             logoImg.src = settings.logoDataUrl;
             logoImg.style.display = 'block';
-            logoPlaceholder.style.display = 'none';
-            logoDropZone.classList.add('has-logo');
-            if (btnRemoveLogo) btnRemoveLogo.style.display = 'inline-flex';
+            logoPh.style.display = 'none';
+            dropZone.classList.add('has-logo');
+            if (btnRem) btnRem.style.display = 'inline-flex';
         } else {
-            logoImg.src = '';
             logoImg.style.display = 'none';
-            logoPlaceholder.style.display = 'flex';
-            logoDropZone.classList.remove('has-logo');
-            if (btnRemoveLogo) btnRemoveLogo.style.display = 'none';
+            logoPh.style.display = 'flex';
+            dropZone.classList.remove('has-logo');
+            if (btnRem) btnRem.style.display = 'none';
         }
     }
 
+    function handleLogoFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            settings.logoDataUrl = e.target.result;
+            persistSettings();
+            syncSettingsToScreen();
+            notifyToast('تم تحديث الشعار بنجاح', 'success');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearSchoolLogo() {
+        settings.logoDataUrl = '';
+        persistSettings();
+        syncSettingsToScreen();
+        notifyToast('تمت إزالة الشعار', 'info');
+    }
+
     function openSettingsModal() {
-        document.getElementById('cfgStart').value = settings.officialStart || '07:00';
-        document.getElementById('cfgEnd').value = settings.officialEnd || '13:30';
-        document.getElementById('cfgDailyHours').value = String(settings.dailyWorkHours || 7);
+        document.getElementById('cfgStart').value = settings.officialStart;
+        document.getElementById('cfgEnd').value = settings.officialEnd;
+        document.getElementById('cfgDailyHours').value = settings.dailyWorkHours || 7;
         document.getElementById('cfgEduDept').value = settings.eduDept || '';
         document.getElementById('cfgSchoolName').value = settings.schoolName || '';
         document.getElementById('cfgRecorder').value = settings.recorderName || '';
@@ -4697,351 +4615,66 @@
     }
 
     function saveSettingsModal() {
-        const startVal = document.getElementById('cfgStart').value;
-        const endVal = document.getElementById('cfgEnd').value;
-        const dailyHoursVal = Number(document.getElementById('cfgDailyHours').value) || 7;
-
-        if (!startVal || !endVal) {
-            notify('يرجى تحديد وقت بداية ونهاية الدوام الرسمي', 'error');
-            return;
-        }
-
-        settings.officialStart = startVal;
-        settings.officialEnd = endVal;
-        settings.dailyWorkHours = dailyHoursVal;
+        settings.officialStart = document.getElementById('cfgStart').value || '07:00';
+        settings.officialEnd = document.getElementById('cfgEnd').value || '13:30';
+        settings.dailyWorkHours = Number(document.getElementById('cfgDailyHours').value) || 7;
         settings.eduDept = document.getElementById('cfgEduDept').value.trim() || 'الإدارة العامة للتعليم';
         settings.schoolName = document.getElementById('cfgSchoolName').value.trim();
         settings.recorderName = document.getElementById('cfgRecorder').value.trim();
         settings.principalName = document.getElementById('cfgPrincipal').value.trim();
 
         persistSettings();
-        syncSettingsToUI();
+        syncSettingsToScreen();
         recalculateDuration();
-        refreshKPIs();
+        refreshKpis();
         closeSettingsModal();
-        notify('تم حفظ إعدادات المدرسة ونصاب الساعات بنجاح', 'success');
-    }
-
-    function handleLogoFile(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            settings.logoDataUrl = e.target.result;
-            persistSettings();
-            syncSettingsToUI();
-            notify('تم تحديث الشعار بنجاح', 'success');
-            event.target.value = '';
-        };
-        reader.readAsDataURL(file);
-    }
-
-    function clearSchoolLogo() {
-        settings.logoDataUrl = '';
-        persistSettings();
-        syncSettingsToUI();
-        notify('تمت إزالة الشعار', 'success');
+        notifyToast('تم حفظ الإعدادات وتحديث أوقات ونصاب الدوام', 'success');
     }
 
     function printOfficialReport() {
         window.print();
     }
 
-    /* =========================================================
-       بناء وتصدير ومزامنة ملفات Excel (.xlsx)
-       ========================================================= */
-    function buildRecordsWorkbook() {
-        const wb = XLSX.utils.book_new();
-        wb.Workbook = { Views: [{ RTL: true }] };
-
-        const headers = [
-            'م',
-            'الاسم',
-            'الصفة / الصف',
-            'التصنيف',
-            'رقم الجوال',
-            'نوع الحركة',
-            'التاريخ الهجري',
-            'التاريخ الميلادي',
-            'الوقت الفعلي',
-            'الساعات',
-            'الدقائق',
-            'إجمالي الدقائق',
-            'حالة العذر',
-            'ملاحظات'
-        ];
-
-        const rows = records.map((r, idx) => [
-            idx + 1,
-            r.name || '',
-            r.role || '-',
-            resolveRecordCategory(r),
-            r.phone || '',
-            r.type || '',
-            r.hijriDate || '',
-            r.gregDate || '',
-            r.actualTimeText || '-',
-            Number(r.hours) || 0,
-            Number(r.minutes) || 0,
-            Number(r.totalMinutes) || 0,
-            r.excuse || 'بدون عذر',
-            r.notes || ''
-        ]);
-
-        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-        ws['!cols'] = [
-            { wch: 6 },
-            { wch: 28 },
-            { wch: 20 },
-            { wch: 12 },
-            { wch: 16 },
-            { wch: 14 },
-            { wch: 16 },
-            { wch: 15 },
-            { wch: 24 },
-            { wch: 10 },
-            { wch: 10 },
-            { wch: 14 },
-            { wch: 16 },
-            { wch: 26 }
-        ];
-        ws['!views'] = [{ rightToLeft: true }];
-
-        XLSX.utils.book_append_sheet(wb, ws, 'سجل المتابعة');
-        return wb;
-    }
-
-    function updateExcelSyncUI(isConnected, labelText, descText) {
-        const pill = document.getElementById('excelSyncPill');
-        const label = document.getElementById('excelSyncLabel');
-        const desc = document.getElementById('excelSyncDesc');
-        const btnUnlink = document.getElementById('btnUnlinkExcel');
-
-        if (isConnected) {
-            pill.classList.remove('off');
-            pill.classList.add('on');
-            label.textContent = labelText;
-            desc.textContent = descText;
-            btnUnlink.style.display = 'inline-flex';
-        } else {
-            pill.classList.remove('on');
-            pill.classList.add('off');
-            label.textContent = 'غير مرتبط بملف';
-            desc.textContent = 'اربط ملف Excel من جهازك لينعكس أي تسجيل أو تعديل أو حذف مباشرة في الملف تلقائياً.';
-            btnUnlink.style.display = 'none';
-        }
-    }
-
-    async function linkExistingExcelFile() {
-        if (!('showOpenFilePicker' in window)) {
-            notify('متصفحك لا يدعم الكتابة المباشرة للملفات، سيتم تفعيل التصدير التلقائي عند الحفظ.', 'error');
-            isAutoDownloadSyncMode = true;
-            excelFileName = 'سجل_الغياب_والتأخير_المحدث.xlsx';
-            updateExcelSyncUI(true, 'وضع المزامنة بالتنزيل التلقائي', `سيتم تنزيل نسخة محدثة (${excelFileName}) مع كل حركة.`);
-            return;
-        }
-
-        try {
-            const [handle] = await window.showOpenFilePicker({
-                types: [{
-                    description: 'ملفات Excel',
-                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-                }],
-                multiple: false
-            });
-            excelFileHandle = handle;
-            excelFileName = handle.name;
-            isAutoDownloadSyncMode = false;
-
-            const file = await handle.getFile();
-            const buffer = await file.arrayBuffer();
-            if (buffer.byteLength > 0) {
-                const wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
-                const ws = wb.Sheets[wb.SheetNames[0]];
-                const importedRows = XLSX.utils.sheet_to_json(ws);
-                if (importedRows.length > 0 && records.length === 0) {
-                    parseAndMergeExcelRows(importedRows);
-                }
-            }
-
-            await pushToLinkedExcel();
-            updateExcelSyncUI(true, `مرتبط: ${excelFileName}`, `المزامنة الفورية نشطة مع الملف (${excelFileName}) على جهازك.`);
-            notify(`تم ربط الملف (${excelFileName}) بنجاح`, 'success');
-        } catch (err) {
-            if (err.name !== 'AbortError') {
-                notify('تعذر ربط ملف Excel. تأكد من عدم فتحه في برنامج آخر.', 'error');
-            }
-        }
-    }
-
-    async function linkNewExcelFile() {
-        const defaultName = `سجل_المتابعة_${new Date().toISOString().slice(0, 10)}.xlsx`;
-        if (!('showSaveFilePicker' in window)) {
-            isAutoDownloadSyncMode = true;
-            excelFileName = defaultName;
-            updateExcelSyncUI(true, 'وضع المزامنة بالتنزيل التلقائي', `سيتم تنزيل ملف (${excelFileName}) تلقائياً عند كل تحديث.`);
-            exportStandaloneExcel();
-            return;
-        }
-
-        try {
-            const handle = await window.showSaveFilePicker({
-                suggestedName: defaultName,
-                types: [{
-                    description: 'ملف Excel',
-                    accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
-                }]
-            });
-            excelFileHandle = handle;
-            excelFileName = handle.name;
-            isAutoDownloadSyncMode = false;
-
-            await pushToLinkedExcel();
-            updateExcelSyncUI(true, `مرتبط: ${excelFileName}`, `يتم حفظ كافة السجلات مباشرة في الملف (${excelFileName}).`);
-            notify(`تم إنشاء وربط الملف (${excelFileName}) بنجاح`, 'success');
-        } catch (err) {
-            if (err.name !== 'AbortError') {
-                notify('تعذر إنشاء ملف Excel للربط', 'error');
-            }
-        }
-    }
-
-    function unlinkExcelFile() {
-        excelFileHandle = null;
-        excelFileName = '';
-        isAutoDownloadSyncMode = false;
-        updateExcelSyncUI(false);
-        notify('تم فك الارتباط بملف Excel', 'success');
-    }
-
-    async function pushToLinkedExcel() {
-        if (excelFileHandle) {
-            try {
-                const wb = buildRecordsWorkbook();
-                const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                const writable = await excelFileHandle.createWritable();
-                await writable.write(wbOut);
-                await writable.close();
-            } catch (err) {
-                notify('تعذر الكتابة في ملف Excel المرتبط. تأكد من إغلاقه في برنامج Excel.', 'error');
-            }
-        } else if (isAutoDownloadSyncMode) {
-            const wb = buildRecordsWorkbook();
-            XLSX.writeFile(wb, excelFileName || 'سجل_المتابعة_المحدث.xlsx');
-        }
-    }
-
-    function exportStandaloneExcel() {
-        const wb = buildRecordsWorkbook();
-        const fileName = `سجل_الغياب_والتأخير_والاستئذان_${new Date().toISOString().slice(0, 10)}.xlsx`;
-        XLSX.writeFile(wb, fileName);
-        notify('تم تصدير السجل إلى ملف Excel بنجاح', 'success');
-    }
-
-    function parseAndMergeExcelRows(rows) {
-        let importedCount = 0;
-        rows.forEach((row, idx) => {
-            const name = String(row['الاسم'] || row['اسم الموظف'] || row['اسم الطالب'] || '').trim();
-            if (!name || name === 'undefined') return;
-
-            const role = String(row['الصفة / الصف'] || row['الصفة'] || '-').trim();
-            const phone = String(row['رقم الجوال'] || row['الجوال'] || '').trim();
-            const type = String(row['نوع الحركة'] || 'تأخير').trim();
-            const gregDate = String(row['التاريخ الميلادي'] || new Date().toISOString().slice(0, 10)).trim();
-            const hijriDate = String(row['التاريخ الهجري'] || toHijriNumeric(gregDate)).trim();
-            const actualTimeText = String(row['الوقت الفعلي'] || '-').trim();
-            const hours = Number(row['الساعات']) || 0;
-            const minutes = Number(row['الدقائق']) || 0;
-            const totalMinutes = Number(row['إجمالي الدقائق']) || (hours * 60 + minutes);
-            const excuse = String(row['حالة العذر'] || 'بدون عذر').trim();
-            const notes = String(row['ملاحظات'] || '').trim();
-            const category = String(row['التصنيف'] || resolveRecordCategory({ name, role })).trim();
-
-            records.push({
-                id: Date.now() + idx + Math.floor(Math.random() * 1000),
-                name,
-                role,
-                phone,
-                category,
-                type,
-                gregDate,
-                hijriDate,
-                actualTimeText,
-                rawArrival: '',
-                rawPermOut: '',
-                rawPermRet: '',
-                hours,
-                minutes,
-                totalMinutes,
-                excuse,
-                notes
-            });
-            importedCount++;
+    function showCustomConfirm(message) {
+        return new Promise(resolve => {
+            confirmResolver = resolve;
+            document.getElementById('confirmModalMessage').textContent = message;
+            document.getElementById('confirmModal').classList.add('open');
         });
-
-        persistRecords();
-        renderRecordsTable();
-        refreshKPIs();
-        return importedCount;
     }
 
-    function restoreFromExcelFile(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            try {
-                const data = new Uint8Array(e.target.result);
-                const wb = XLSX.read(data, { type: 'array' });
-                const ws = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(ws);
-
-                if (!rows || rows.length === 0) {
-                    notify('الملف المحدد فارغ ولا يحتوي على سجلات', 'error');
-                    return;
-                }
-
-                const count = parseAndMergeExcelRows(rows);
-                notify(`تم استعادة ودمج (${count}) سجل من ملف Excel بنجاح`, 'success');
-                await pushToLinkedExcel();
-            } catch (err) {
-                notify('حدث خطأ أثناء قراءة ملف Excel للاستعادة', 'error');
-            } finally {
-                event.target.value = '';
-            }
-        };
-        reader.readAsArrayBuffer(file);
+    function resolveCustomConfirm(result) {
+        document.getElementById('confirmModal').classList.remove('open');
+        if (confirmResolver) {
+            const fn = confirmResolver;
+            confirmResolver = null;
+            fn(result);
+        }
     }
 
-    /* =========================================================
-       دوال الحماية والتنبيهات (XSS Protection & Toast)
-       ========================================================= */
-    function safeHtml(str) {
-        return String(str ?? '')
+    function notifyToast(message, type = 'info') {
+        const stack = document.getElementById('toastStack');
+        if (!stack) return;
+        const item = document.createElement('div');
+        item.className = `toast-item ${type}`;
+        item.textContent = message;
+        stack.appendChild(item);
+        setTimeout(() => item.remove(), 3600);
+    }
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+            .replace(/'/g, '&#039;');
     }
 
-    function notify(message, type = 'info') {
-        const stack = document.getElementById('toastStack');
-        if (!stack) return;
-
-        const toast = document.createElement('div');
-        toast.className = `toast-item ${type}`;
-        toast.textContent = message;
-        stack.appendChild(toast);
-
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.3s ease';
-            setTimeout(() => toast.remove(), 320);
-        }, 3400);
-    }
+    window.addEventListener('DOMContentLoaded', bootApplication);
+    window.addEventListener('hashchange', bootApplication);
+    window.addEventListener('pageshow', bootApplication);
 </script>
 </body>
 </html>
