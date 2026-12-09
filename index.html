@@ -3907,7 +3907,10 @@
         }
 
         listBox.innerHTML = matches.slice(0, 40).map((p, idx) => `
-            <div class="dropdown-item ${idx === dropdownHighlightIdx ? 'highlighted' : ''}" onclick="selectPersonFromDropdown(${p.id})">
+            <div class="dropdown-item ${idx === dropdownHighlightIdx ? 'highlighted' : ''}"
+                 onmousedown="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
+                 ontouchend="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
+                 onclick="selectPersonFromDropdown('${p.id}')">
                 <div class="dropdown-item-main">
                     <div class="dropdown-avatar ${p.category === 'طالب' ? 'student' : 'staff'}">
                         <i class="fa-solid ${p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie'}"></i>
@@ -3923,12 +3926,17 @@
     }
 
     function selectPersonFromDropdown(personId) {
-        const p = directoryPeople.find(item => item.id === personId);
+        const p = directoryPeople.find(item => String(item.id) === String(personId));
         if (!p) return;
-        document.getElementById('inputName').value = p.name;
-        document.getElementById('inputPhone').value = p.phone || '';
-        document.getElementById('btnClearName').style.display = 'flex';
+        const nameInput = document.getElementById('inputName');
+        const phoneInput = document.getElementById('inputPhone');
+        const clearBtn = document.getElementById('btnClearName');
+
+        nameInput.value = p.name;
+        phoneInput.value = p.phone || '';
+        if (clearBtn) clearBtn.style.display = 'flex';
         closeSmartDropdown();
+        nameInput.blur();
     }
 
     function handleSmartKeydown(e) {
@@ -4153,7 +4161,7 @@
     }
 
     function deleteDirectoryPerson(id) {
-        directoryPeople = directoryPeople.filter(p => p.id !== id);
+        directoryPeople = directoryPeople.filter(p => String(p.id) !== String(id));
         persistDirectory();
         renderDirectoryList();
     }
