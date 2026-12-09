@@ -2817,6 +2817,56 @@
        ========================================================= */
     let sharedReportMeta = { generatedAt: '' };
 
+    function normalizeDecodedPayload(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+
+        /* دعم التنسيق المضغوط الجديد (g, s, r) */
+        if (Array.isArray(raw.r)) {
+            const mappedRecords = raw.r.map((row, idx) => {
+                if (Array.isArray(row)) {
+                    return {
+                        id: Date.now() + idx,
+                        name: row[0] || '',
+                        role: row[1] || '-',
+                        category: row[2] === 's' ? 'طالب' : 'موظف',
+                        type: row[3] || 'تأخير',
+                        gregDate: row[4] || '',
+                        hijriDate: row[5] || '',
+                        actualTimeText: row[6] || '-',
+                        hours: Number(row[7]) || 0,
+                        minutes: Number(row[8]) || 0,
+                        totalMinutes: Number(row[9]) || 0,
+                        excuse: row[10] || 'بدون عذر',
+                        notes: row[11] || ''
+                    };
+                }
+                return row;
+            });
+
+            const sArr = Array.isArray(raw.s) ? raw.s : [];
+            return {
+                generatedAt: raw.g || '',
+                settings: {
+                    eduDept: sArr[0] || '',
+                    schoolName: sArr[1] || '',
+                    recorderName: sArr[2] || '',
+                    principalName: sArr[3] || '',
+                    officialStart: sArr[4] || '07:00',
+                    officialEnd: sArr[5] || '13:30',
+                    dailyWorkHours: Number(sArr[6]) || 7
+                },
+                records: mappedRecords
+            };
+        }
+
+        /* دعم التنسيق السابق الكامل (records, settings) */
+        if (Array.isArray(raw.records)) {
+            return raw;
+        }
+
+        return null;
+    }
+
     function decodeReportPayloadFromUrl() {
         const sources = [
             window.location.hash || '',
@@ -2848,13 +2898,15 @@
                     const decompressed = LZString.decompressFromEncodedURIComponent(token);
                     if (decompressed) {
                         const parsed = JSON.parse(decompressed);
-                        if (parsed && Array.isArray(parsed.records)) return parsed;
+                        const normalized = normalizeDecodedPayload(parsed);
+                        if (normalized) return normalized;
                     }
                 } catch (e) {}
             }
             try {
                 const parsedPlain = JSON.parse(decodeURIComponent(token));
-                if (parsedPlain && Array.isArray(parsedPlain.records)) return parsedPlain;
+                const normalizedPlain = normalizeDecodedPayload(parsedPlain);
+                if (normalizedPlain) return normalizedPlain;
             } catch (e) {}
         }
         return null;
