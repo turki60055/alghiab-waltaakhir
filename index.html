@@ -41,6 +41,125 @@
             --shadow-glow: 0 10px 25px -5px rgba(37, 99, 235, 0.14);
         }
 
+        /* =========================================================
+           ثيم مدارس البنات (تغيير الألوان تلقائياً عند اختيار بنات)
+           ========================================================= */
+        html.theme-girls {
+            --primary: #701a75;
+            --primary-mid: #a21caf;
+            --primary-accent: #c026d3;
+            --primary-soft: #fdf4ff;
+            --teal: #be185d;
+            --teal-soft: #fdf2f8;
+            --indigo: #86198f;
+            --indigo-soft: #fae8ff;
+            --bg-page: #fdf8fc;
+        }
+
+        html.theme-girls body {
+            background: linear-gradient(180deg, #fae8ff 0%, #fdf8fc 40%, #fdf2f8 100%);
+        }
+
+        html.theme-girls .excel-sync-panel {
+            background: linear-gradient(to left, #ffffff, #fdf2f8);
+            border-color: #fbcfe8;
+            border-right-color: #be185d;
+        }
+
+        html.theme-girls .excel-icon-box {
+            background: #fce7f3;
+            color: #be185d;
+        }
+
+        html.theme-girls .edu-rule-banner {
+            background: linear-gradient(to left, #fdf4ff, #ffffff);
+            border-color: #f5d0fe;
+            border-right-color: #c026d3;
+            color: #86198f;
+        }
+
+        html.theme-girls .auto-duration-card {
+            background: linear-gradient(135deg, #fdf4ff 0%, #fae8ff 100%);
+            border-color: #e879f9;
+        }
+
+        html.theme-girls .official-hours-pill {
+            background: #fdf4ff;
+            color: #a21caf;
+            border-color: #f5d0fe;
+        }
+
+        html.theme-girls .workspace-mode-bar {
+            background: linear-gradient(135deg, #ffffff 0%, #fdf4ff 55%, #fae8ff 100%);
+            border-color: #f0abfc;
+            border-right-color: #c026d3;
+        }
+
+        html.theme-girls .workspace-mode-bar.mode-staff {
+            background: linear-gradient(135deg, #ffffff 0%, #fdf4ff 50%, #f5d0fe 100%);
+            border-color: #e879f9;
+            border-right-color: #a21caf;
+        }
+
+        html.theme-girls .workspace-mode-bar.mode-student {
+            background: linear-gradient(135deg, #ffffff 0%, #fdf2f8 50%, #fce7f3 100%);
+            border-color: #f9a8d4;
+            border-right-color: #be185d;
+        }
+
+        html.theme-girls .ws-mode-btn.active[data-mode="الكل"] {
+            background: linear-gradient(135deg, #701a75 0%, #a21caf 100%);
+            box-shadow: 0 5px 15px rgba(112, 26, 117, 0.34);
+        }
+
+        html.theme-girls .ws-mode-btn.active[data-mode="موظف"] {
+            background: linear-gradient(135deg, #a21caf 0%, #c026d3 100%);
+            box-shadow: 0 5px 15px rgba(192, 38, 211, 0.36);
+        }
+
+        html.theme-girls .ws-mode-btn.active[data-mode="طالب"] {
+            background: linear-gradient(135deg, #be185d 0%, #db2777 100%);
+            box-shadow: 0 5px 15px rgba(190, 24, 93, 0.36);
+        }
+
+        /* زر تبديل الجنس (بنين / بنات) */
+        .gender-switcher-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .gender-opt-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-gray);
+            padding: 0.25rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.22s ease;
+        }
+
+        .gender-opt-btn.active[data-gender="boys"] {
+            background: linear-gradient(135deg, #0f2942 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
+        }
+
+        .gender-opt-btn.active[data-gender="girls"] {
+            background: linear-gradient(135deg, #86198f 0%, #db2777 100%);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(219, 39, 119, 0.32);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -2385,12 +2504,12 @@
 
         <div class="mgr-signatures-row">
             <div class="mgr-sig-inline">
-                <span>الموظف المختص بالرصد:</span>
+                <span id="mgrRecorderTitleLbl">الموظف المختص بالرصد:</span>
                 <span style="color: #1e40af; text-decoration: underline;" id="mgrRecorderSign">........................</span>
                 <span style="color: #475569;">| التوقيع: ........................</span>
             </div>
             <div class="mgr-sig-inline">
-                <span>يعتمد / مدير المدرسة:</span>
+                <span id="mgrPrincipalTitleLbl">يعتمد / مدير المدرسة:</span>
                 <span style="color: #1e40af; text-decoration: underline;" id="mgrPrincipalSign">........................</span>
                 <span style="color: #475569;">| التوقيع والختم: ........................</span>
             </div>
@@ -2450,12 +2569,20 @@
                     <span id="hdrSystemMainTitle">سجل متابعة الغياب والتأخير والاستئذان</span>
                 </div>
                 <div class="system-meta-row">
+                    <div class="gender-switcher-pill no-print" role="group" aria-label="اختيار بنين أو بنات">
+                        <button type="button" class="gender-opt-btn active" data-gender="boys" onclick="setSchoolGender('boys')">
+                            <i class="fa-solid fa-mars"></i> بنين
+                        </button>
+                        <button type="button" class="gender-opt-btn" data-gender="girls" onclick="setSchoolGender('girls')">
+                            <i class="fa-solid fa-venus"></i> بنات
+                        </button>
+                    </div>
                     <span class="meta-chip"><i class="fa-regular fa-calendar"></i> <span id="hdrLiveDate">--/--/---- هـ</span></span>
                     <span class="meta-chip"><i class="fa-regular fa-clock"></i> الدوام: <strong id="hdrStartTime">07:00</strong> - <strong id="hdrEndTime">13:30</strong></span>
                 </div>
                 <div class="header-toolbar no-print">
-                    <button type="button" class="btn btn-share-manager btn-sm" onclick="openShareManagerModal()" title="إنشاء رابط شامل بالبيانات والإحصائيات لإرساله للمدير المباشر">
-                        <i class="fa-solid fa-share-nodes"></i> إرسال رابط للمدير
+                    <button type="button" class="btn btn-share-manager btn-sm" id="btnTopShareManager" onclick="openShareManagerModal()" title="إنشاء رابط شامل بالبيانات والإحصائيات لإرساله للمدير المباشر">
+                        <i class="fa-solid fa-share-nodes"></i> <span id="lblShareManagerBtn">إرسال رابط للمدير</span>
                     </button>
                     <button type="button" class="btn btn-primary btn-sm" id="btnTopDirectory" onclick="openDirectoryModal()" title="إدارة واستيراد قوائم الموظفين والطلاب">
                         <i class="fa-solid fa-address-book"></i> دليل الأسماء (<span id="hdrDirCount">0</span>)
@@ -2493,17 +2620,17 @@
         <div class="workspace-mode-switcher" role="group" aria-label="اختيار فئة المتابعة">
             <button type="button" class="ws-mode-btn active" data-mode="الكل" onclick="setWorkspaceMode('الكل')">
                 <i class="fa-solid fa-layer-group"></i>
-                <span>كلاهما</span>
+                <span id="wsBtnLabelAll">كلاهما</span>
                 <span class="ws-count-pill" id="wsCountAll">0</span>
             </button>
             <button type="button" class="ws-mode-btn" data-mode="موظف" onclick="setWorkspaceMode('موظف')">
                 <i class="fa-solid fa-user-tie"></i>
-                <span>الموظفون</span>
+                <span id="wsBtnLabelStaff">الموظفون</span>
                 <span class="ws-count-pill" id="wsCountStaff">0</span>
             </button>
             <button type="button" class="ws-mode-btn" data-mode="طالب" onclick="setWorkspaceMode('طالب')">
                 <i class="fa-solid fa-user-graduate"></i>
-                <span>الطلاب</span>
+                <span id="wsBtnLabelStudents">الطلاب</span>
                 <span class="ws-count-pill" id="wsCountStudents">0</span>
             </button>
         </div>
@@ -2617,9 +2744,9 @@
                                     <div id="smartDropdown" class="smart-dropdown">
                                         <div class="dropdown-tabs-bar">
                                             <div class="dropdown-filter-pills">
-                                                <button type="button" class="d-pill active" onclick="setDropdownCategory('الكل', this)">الكل</button>
-                                                <button type="button" class="d-pill" onclick="setDropdownCategory('موظف', this)">الموظفون</button>
-                                                <button type="button" class="d-pill" onclick="setDropdownCategory('طالب', this)">الطلاب</button>
+                                                <button type="button" class="d-pill active" id="ddPillAll" onclick="setDropdownCategory('الكل', this)">الكل</button>
+                                                <button type="button" class="d-pill" id="ddPillStaff" onclick="setDropdownCategory('موظف', this)">الموظفون</button>
+                                                <button type="button" class="d-pill" id="ddPillStudents" onclick="setDropdownCategory('طالب', this)">الطلاب</button>
                                             </div>
                                             <span style="font-size: 0.74rem; color: var(--text-gray);" id="dropdownMatchCount">0 اسم</span>
                                         </div>
@@ -2836,7 +2963,7 @@
                 <input type="text" id="filterSearch" oninput="renderRecordsTable()" placeholder="اكتب للبحث الفوري...">
             </div>
             <div class="field-box">
-                <label><i class="fa-solid fa-users"></i> الفئة (موظفين / طلاب)</label>
+                <label id="lblFilterCategory"><i class="fa-solid fa-users"></i> الفئة (موظفين / طلاب)</label>
                 <select id="filterCategory" onchange="onTableCategoryFilterChange()">
                     <option value="الكل">الكل (موظفين وطلاب)</option>
                     <option value="موظف">الموظفون فقط</option>
@@ -2897,12 +3024,12 @@
 
     <footer class="print-signatures-footer">
         <div class="sig-column">
-            <span>الموظف المختص بالرصد:</span>
+            <span id="printRecorderTitle">الموظف المختص بالرصد:</span>
             <span class="sig-name-inline" id="printRecorder">........................</span>
             <span class="sig-dots">| التوقيع: ........................</span>
         </div>
         <div class="sig-column">
-            <span>يعتمد / مدير المدرسة:</span>
+            <span id="printPrincipalTitle">يعتمد / مدير المدرسة:</span>
             <span class="sig-name-inline" id="printPrincipal">........................</span>
             <span class="sig-dots">| التوقيع والختم: ........................</span>
         </div>
@@ -3155,11 +3282,11 @@
                 <input type="text" id="cfgSchoolName" placeholder="مثال: ثانوية الملك فهد">
             </div>
             <div class="field-box">
-                <label>اسم الموظف المختص بالرصد</label>
+                <label id="cfgRecorderLabel">اسم الموظف المختص بالرصد</label>
                 <input type="text" id="cfgRecorder" placeholder="الاسم للظهور في الطباعة والتقرير">
             </div>
             <div class="field-box field-span-2">
-                <label>اسم مدير المدرسة</label>
+                <label id="cfgPrincipalLabel">اسم مدير المدرسة</label>
                 <input type="text" id="cfgPrincipal" placeholder="الاسم للظهور في الاعتماد والرسائل">
             </div>
         </div>
@@ -3255,11 +3382,13 @@
     const SETTINGS_KEY = 'school_attendance_settings_v2';
     const DIRECTORY_KEY = 'school_attendance_directory_v1';
     const WORKSPACE_MODE_KEY = 'school_attendance_workspace_mode_v1';
+    const SCHOOL_GENDER_KEY = 'school_attendance_gender_v1';
 
     let records = [];
     let directoryPeople = [];
     let selectedFormPeople = [];
     let activeWorkspaceMode = 'الكل';
+    let schoolGender = 'boys'; // 'boys' | 'girls'
     let dropdownCategoryFilter = 'الكل';
     let dropdownHighlightIdx = -1;
     let settings = {
@@ -3318,10 +3447,123 @@
         }
 
         document.documentElement.classList.remove('is-report-mode');
+        applySchoolGenderTheme(schoolGender, true);
         syncSettingsToScreen();
         initializeFormDefaults();
         selectMovementTile('تأخير');
         setWorkspaceMode(activeWorkspaceMode, true);
+    }
+
+    function getGenderLabels() {
+        const isGirls = schoolGender === 'girls';
+        return {
+            isGirls,
+            both: isGirls ? 'كلاهما (الموظفات والطالبات)' : 'كلاهما (الموظفون والطلاب)',
+            staffPlural: isGirls ? 'الموظفات' : 'الموظفون',
+            staffPluralAcc: isGirls ? 'موظفات' : 'موظفين',
+            staffOnly: isGirls ? 'الموظفات فقط' : 'الموظفون فقط',
+            staffSingle: isGirls ? 'موظفة' : 'موظف',
+            staffRoles: isGirls ? 'معلمات وإداريات' : 'معلمون وإداريون',
+            studentPlural: isGirls ? 'الطالبات' : 'الطلاب',
+            studentPluralAcc: isGirls ? 'طالبات' : 'طلاب',
+            studentOnly: isGirls ? 'الطالبات فقط' : 'الطلاب فقط',
+            studentSingle: isGirls ? 'طالبة' : 'طالب',
+            managerTitle: isGirls ? 'مديرة المدرسة' : 'مدير المدرسة',
+            recorderTitle: isGirls ? 'الموظفة المختصة بالرصد' : 'الموظف المختص بالرصد',
+            shareBtn: isGirls ? 'إرسال رابط للمديرة' : 'إرسال رابط للمدير',
+            guardian: isGirls ? 'ولية أمر / ولي أمر الطالبة' : 'ولي أمر الطالب'
+        };
+    }
+
+    function applySchoolGenderTheme(gender, isInitial = false) {
+        schoolGender = gender === 'girls' ? 'girls' : 'boys';
+        try {
+            localStorage.setItem(SCHOOL_GENDER_KEY, schoolGender);
+        } catch (e) {}
+
+        document.documentElement.classList.toggle('theme-girls', schoolGender === 'girls');
+
+        document.querySelectorAll('.gender-opt-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.gender === schoolGender);
+        });
+
+        const g = getGenderLabels();
+
+        // تحديث نصوص الأزرار والقوائم والتسميات
+        const wsStaffLbl = document.getElementById('wsBtnLabelStaff');
+        const wsStudLbl = document.getElementById('wsBtnLabelStudents');
+        if (wsStaffLbl) wsStaffLbl.textContent = g.staffPlural;
+        if (wsStudLbl) wsStudLbl.textContent = g.studentPlural;
+
+        const ddStaff = document.getElementById('ddPillStaff');
+        const ddStud = document.getElementById('ddPillStudents');
+        if (ddStaff) ddStaff.textContent = g.staffPlural;
+        if (ddStud) ddStud.textContent = g.studentPlural;
+
+        const shareLbl = document.getElementById('lblShareManagerBtn');
+        if (shareLbl) shareLbl.textContent = g.shareBtn;
+
+        const filterCatSelect = document.getElementById('filterCategory');
+        if (filterCatSelect && filterCatSelect.options.length >= 3) {
+            filterCatSelect.options[0].text = `الكل (${g.staffPluralAcc} و${g.studentPluralAcc})`;
+            filterCatSelect.options[1].text = g.staffOnly;
+            filterCatSelect.options[2].text = g.studentOnly;
+        }
+
+        const lblFilterCat = document.getElementById('lblFilterCategory');
+        if (lblFilterCat) {
+            lblFilterCat.innerHTML = `<i class="fa-solid fa-users"></i> الفئة (${g.staffPluralAcc} / ${g.studentPluralAcc})`;
+        }
+
+        const dirFilterCat = document.getElementById('dirFilterCat');
+        if (dirFilterCat && dirFilterCat.options.length >= 3) {
+            dirFilterCat.options[1].text = g.staffPlural;
+            dirFilterCat.options[2].text = g.studentPlural;
+        }
+
+        const bulkCat = document.getElementById('bulkCategory');
+        if (bulkCat && bulkCat.options.length >= 2) {
+            bulkCat.options[0].text = g.isGirls ? 'موظفة (معلمة / إدارية)' : 'موظف (معلم / إداري)';
+            bulkCat.options[1].text = g.studentSingle;
+        }
+
+        const singleDirCat = document.getElementById('singleDirCat');
+        if (singleDirCat && singleDirCat.options.length >= 2) {
+            singleDirCat.options[0].text = g.staffSingle;
+            singleDirCat.options[1].text = g.studentSingle;
+        }
+
+        const shareScope = document.getElementById('shareScopeSelect');
+        if (shareScope && shareScope.options.length >= 3) {
+            shareScope.options[0].text = `جميع السجلات المسجلة (${g.staffPluralAcc} و${g.studentPluralAcc})`;
+            shareScope.options[1].text = g.staffOnly;
+            shareScope.options[2].text = g.studentOnly;
+        }
+
+        const printRecTitle = document.getElementById('printRecorderTitle');
+        const printPriTitle = document.getElementById('printPrincipalTitle');
+        if (printRecTitle) printRecTitle.textContent = `${g.recorderTitle}:`;
+        if (printPriTitle) printPriTitle.textContent = `يعتمد / ${g.managerTitle}:`;
+
+        const cfgRecLbl = document.getElementById('cfgRecorderLabel');
+        const cfgPriLbl = document.getElementById('cfgPrincipalLabel');
+        if (cfgRecLbl) cfgRecLbl.textContent = `اسم ${g.recorderTitle}`;
+        if (cfgPriLbl) cfgPriLbl.textContent = `اسم ${g.managerTitle}`;
+
+        if (!isInitial) {
+            setWorkspaceMode(activeWorkspaceMode, true);
+            renderRecordsTable();
+            notifyToast(
+                schoolGender === 'girls'
+                    ? 'تم تفعيل وضع (بنات) وتحديث الألوان والصيغ اللغوية تلقائياً'
+                    : 'تم تفعيل وضع (بنين) وتحديث الألوان والصيغ اللغوية تلقائياً',
+                'success'
+            );
+        }
+    }
+
+    function setSchoolGender(gender) {
+        applySchoolGenderTheme(gender, false);
     }
 
     function setWorkspaceMode(mode, isInitial = false) {
@@ -3332,6 +3574,8 @@
         try {
             localStorage.setItem(WORKSPACE_MODE_KEY, mode);
         } catch (e) {}
+
+        const g = getGenderLabels();
 
         document.querySelectorAll('#workspaceModeBar .ws-mode-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.mode === mode);
@@ -3351,32 +3595,40 @@
         const tableSectionTitle = document.getElementById('tableSectionTitle');
         const filterCatSelect = document.getElementById('filterCategory');
 
+        const primaryIconGrad = g.isGirls
+            ? 'linear-gradient(135deg, #a21caf 0%, #c026d3 100%)'
+            : 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)';
+        const studentIconGrad = g.isGirls
+            ? 'linear-gradient(135deg, #be185d 0%, #db2777 100%)'
+            : 'linear-gradient(135deg, #0f766e 0%, #0d9488 100%)';
+        const bothIconGrad = g.isGirls
+            ? 'linear-gradient(135deg, #701a75 0%, #c026d3 100%)'
+            : 'linear-gradient(135deg, #0f2942 0%, #2563eb 100%)';
+
         if (mode === 'موظف') {
             if (modeBar) {
                 modeBar.classList.remove('mode-student');
                 modeBar.classList.add('mode-staff');
             }
             if (modeIcon) {
-                modeIcon.style.background = 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)';
+                modeIcon.style.background = primaryIconGrad;
                 modeIcon.style.color = '#ffffff';
-                modeIcon.style.boxShadow = '0 6px 16px rgba(37, 99, 235, 0.35)';
                 modeIcon.innerHTML = '<i class="fa-solid fa-user-tie"></i>';
             }
             if (liveBadge && glowDot) {
-                liveBadge.style.background = '#dbeafe';
-                liveBadge.style.color = '#1e40af';
-                liveBadge.style.borderColor = '#93c5fd';
-                glowDot.style.background = '#2563eb';
-                glowDot.style.boxShadow = '0 0 8px #2563eb';
+                liveBadge.style.background = g.isGirls ? '#fae8ff' : '#dbeafe';
+                liveBadge.style.color = g.isGirls ? '#86198f' : '#1e40af';
+                liveBadge.style.borderColor = g.isGirls ? '#f0abfc' : '#93c5fd';
+                glowDot.style.background = g.isGirls ? '#c026d3' : '#2563eb';
             }
-            if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: الموظفون فقط (معلمون وإداريون)';
-            if (modeSubtext) modeSubtext.textContent = 'البرنامج مخصص الآن لرصد وإحصاء وتقارير الموظفين فقط.';
-            if (hdrSystemTitle) hdrSystemTitle.textContent = 'سجل متابعة غياب وتأخير واستئذان الموظفين';
-            if (entryFormTitle) entryFormTitle.textContent = 'تسجيل حركة موظف جديدة (تأخير / غياب / استئذان)';
-            if (lblInputName) lblInputName.innerHTML = 'اسم الموظف (ابحث أو اختر من قائمة الموظفين) <span class="req-star">*</span>';
-            if (inputName) inputName.placeholder = 'ابدأ بكتابة اسم الموظف أو انقر للاختيار السريع...';
-            if (lblInputPhone) lblInputPhone.innerHTML = '<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال الموظف (لإرسال إشعار واتساب)';
-            if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي للموظفين';
+            if (modeHeading) modeHeading.textContent = `نطاق المتابعة النشط: ${g.staffOnly} (${g.staffRoles})`;
+            if (modeSubtext) modeSubtext.textContent = `البرنامج مخصص الآن لرصد وإحصاء وتقارير ${g.staffPlural} فقط.`;
+            if (hdrSystemTitle) hdrSystemTitle.textContent = `سجل متابعة غياب وتأخير واستئذان ${g.staffPlural}`;
+            if (entryFormTitle) entryFormTitle.textContent = `تسجيل حركة ${g.staffSingle} جديدة (تأخير / غياب / استئذان)`;
+            if (lblInputName) lblInputName.innerHTML = `اسم ال${g.staffSingle} (ابحث أو اختر من قائمة ${g.staffPlural}) <span class="req-star">*</span>`;
+            if (inputName) inputName.placeholder = `ابدأ بكتابة اسم ال${g.staffSingle} أو انقر للاختيار السريع...`;
+            if (lblInputPhone) lblInputPhone.innerHTML = `<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ال${g.staffSingle} (لإرسال إشعار واتساب)`;
+            if (tableSectionTitle) tableSectionTitle.textContent = `سجل المتابعة التفصيلي لـ${g.staffPlural}`;
             dropdownCategoryFilter = 'موظف';
         } else if (mode === 'طالب') {
             if (modeBar) {
@@ -3384,51 +3636,47 @@
                 modeBar.classList.add('mode-student');
             }
             if (modeIcon) {
-                modeIcon.style.background = 'linear-gradient(135deg, #0f766e 0%, #0d9488 100%)';
+                modeIcon.style.background = studentIconGrad;
                 modeIcon.style.color = '#ffffff';
-                modeIcon.style.boxShadow = '0 6px 16px rgba(15, 118, 110, 0.35)';
                 modeIcon.innerHTML = '<i class="fa-solid fa-user-graduate"></i>';
             }
             if (liveBadge && glowDot) {
-                liveBadge.style.background = '#ccfbf1';
-                liveBadge.style.color = '#0f766e';
-                liveBadge.style.borderColor = '#5eead4';
-                glowDot.style.background = '#0d9488';
-                glowDot.style.boxShadow = '0 0 8px #0d9488';
+                liveBadge.style.background = g.isGirls ? '#fce7f3' : '#ccfbf1';
+                liveBadge.style.color = g.isGirls ? '#be185d' : '#0f766e';
+                liveBadge.style.borderColor = g.isGirls ? '#f9a8d4' : '#5eead4';
+                glowDot.style.background = g.isGirls ? '#db2777' : '#0d9488';
             }
-            if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: الطلاب فقط';
-            if (modeSubtext) modeSubtext.textContent = 'البرنامج مخصص الآن لرصد وإحصاء وتقارير الطلاب ومراسلة أولياء الأمور فقط.';
-            if (hdrSystemTitle) hdrSystemTitle.textContent = 'سجل متابعة غياب وتأخير واستئذان الطلاب';
-            if (entryFormTitle) entryFormTitle.textContent = 'تسجيل حركة طالب جديدة (تأخير / غياب / استئذان)';
-            if (lblInputName) lblInputName.innerHTML = 'اسم الطالب (ابحث أو اختر من قائمة الطلاب) <span class="req-star">*</span>';
-            if (inputName) inputName.placeholder = 'ابدأ بكتابة اسم الطالب أو انقر للاختيار السريع...';
-            if (lblInputPhone) lblInputPhone.innerHTML = '<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي أمر الطالب (لإرسال إشعار واتساب)';
-            if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي للطلاب';
+            if (modeHeading) modeHeading.textContent = `نطاق المتابعة النشط: ${g.studentOnly}`;
+            if (modeSubtext) modeSubtext.textContent = `البرنامج مخصص الآن لرصد وإحصاء وتقارير ${g.studentPlural} ومراسلة أولياء الأمور فقط.`;
+            if (hdrSystemTitle) hdrSystemTitle.textContent = `سجل متابعة غياب وتأخير واستئذان ${g.studentPlural}`;
+            if (entryFormTitle) entryFormTitle.textContent = `تسجيل حركة ${g.studentSingle} جديدة (تأخير / غياب / استئذان)`;
+            if (lblInputName) lblInputName.innerHTML = `اسم ال${g.studentSingle} (ابحث أو اختر من قائمة ${g.studentPlural}) <span class="req-star">*</span>`;
+            if (inputName) inputName.placeholder = `ابدأ بكتابة اسم ال${g.studentSingle} أو انقر للاختيار السريع...`;
+            if (lblInputPhone) lblInputPhone.innerHTML = `<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ${g.guardian} (لإرسال إشعار واتساب)`;
+            if (tableSectionTitle) tableSectionTitle.textContent = `سجل المتابعة التفصيلي لـ${g.studentPlural}`;
             dropdownCategoryFilter = 'طالب';
         } else {
             if (modeBar) {
                 modeBar.classList.remove('mode-staff', 'mode-student');
             }
             if (modeIcon) {
-                modeIcon.style.background = 'linear-gradient(135deg, #0f2942 0%, #2563eb 100%)';
+                modeIcon.style.background = bothIconGrad;
                 modeIcon.style.color = '#ffffff';
-                modeIcon.style.boxShadow = '0 6px 16px rgba(37, 99, 235, 0.3)';
                 modeIcon.innerHTML = '<i class="fa-solid fa-users"></i>';
             }
             if (liveBadge && glowDot) {
-                liveBadge.style.background = '#dbeafe';
-                liveBadge.style.color = '#1e40af';
-                liveBadge.style.borderColor = '#93c5fd';
-                glowDot.style.background = '#2563eb';
-                glowDot.style.boxShadow = '0 0 8px #2563eb';
+                liveBadge.style.background = g.isGirls ? '#fae8ff' : '#dbeafe';
+                liveBadge.style.color = g.isGirls ? '#86198f' : '#1e40af';
+                liveBadge.style.borderColor = g.isGirls ? '#f0abfc' : '#93c5fd';
+                glowDot.style.background = g.isGirls ? '#c026d3' : '#2563eb';
             }
-            if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: كلاهما (الموظفون والطلاب)';
-            if (modeSubtext) modeSubtext.textContent = 'النظام يعرض ويرصد جميع حركات الموظفين والطلاب معاً — اختر فئة محددة لتخصيص الواجهة بالكامل.';
+            if (modeHeading) modeHeading.textContent = `نطاق المتابعة النشط: ${g.both}`;
+            if (modeSubtext) modeSubtext.textContent = `النظام يعرض ويرصد جميع حركات ${g.staffPlural} و${g.studentPlural} معاً — اختر فئة محددة لتخصيص الواجهة بالكامل.`;
             if (hdrSystemTitle) hdrSystemTitle.textContent = 'سجل متابعة الغياب والتأخير والاستئذان';
             if (entryFormTitle) entryFormTitle.textContent = 'تسجيل حركة جديدة (تأخير / غياب / استئذان)';
-            if (lblInputName) lblInputName.innerHTML = 'اسم الموظف / الطالب (ابحث أو اختر من الدليل) <span class="req-star">*</span>';
-            if (inputName) inputName.placeholder = 'ابدأ بكتابة الاسم أو انقر للاختيار السريع...';
-            if (lblInputPhone) lblInputPhone.innerHTML = '<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / الموظف (لإرسال إشعار واتساب)';
+            if (lblInputName) lblInputName.innerHTML = `أسماء ${g.staffPlural} / ${g.studentPlural} (ابحث واختر شخصاً أو عدة أشخاص) <span class="req-star">*</span>`;
+            if (inputName) inputName.placeholder = 'ابحث واختر اسماً أو عدة أسماء من الدليل...';
+            if (lblInputPhone) lblInputPhone.innerHTML = `<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / ال${g.staffSingle} (لإرسال إشعار واتساب)`;
             if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي';
             dropdownCategoryFilter = 'الكل';
         }
@@ -3436,8 +3684,8 @@
         document.querySelectorAll('#smartDropdown .d-pill').forEach(pill => {
             const pText = pill.textContent.trim();
             const isMatch = (mode === 'الكل' && pText === 'الكل') ||
-                            (mode === 'موظف' && pText === 'الموظفون') ||
-                            (mode === 'طالب' && pText === 'الطلاب');
+                            (mode === 'موظف' && (pText === 'الموظفون' || pText === 'الموظفات')) ||
+                            (mode === 'طالب' && (pText === 'الطلاب' || pText === 'الطالبات'));
             pill.classList.toggle('active', isMatch);
         });
 
@@ -3452,7 +3700,7 @@
         refreshKpis();
 
         if (!isInitial) {
-            const labelMap = { 'الكل': 'كلاهما (الموظفون والطلاب)', 'موظف': 'الموظفين فقط', 'طالب': 'الطلاب فقط' };
+            const labelMap = { 'الكل': g.both, 'موظف': g.staffOnly, 'طالب': g.studentOnly };
             notifyToast(`تم تخصيص البرنامج وفلترة الجدول لـ: ${labelMap[mode]}`, 'success');
         }
     }
@@ -3460,15 +3708,16 @@
     function updateTableFilterVisualState(mode) {
         const filterCatSelect = document.getElementById('filterCategory');
         const catBadge = document.getElementById('activeTableCategoryBadge');
+        const g = getGenderLabels();
         if (filterCatSelect) {
             if (mode === 'موظف') {
-                filterCatSelect.style.borderColor = '#2563eb';
-                filterCatSelect.style.backgroundColor = '#eff6ff';
-                filterCatSelect.style.color = '#1e40af';
+                filterCatSelect.style.borderColor = g.isGirls ? '#c026d3' : '#2563eb';
+                filterCatSelect.style.backgroundColor = g.isGirls ? '#fdf4ff' : '#eff6ff';
+                filterCatSelect.style.color = g.isGirls ? '#86198f' : '#1e40af';
             } else if (mode === 'طالب') {
-                filterCatSelect.style.borderColor = '#0f766e';
-                filterCatSelect.style.backgroundColor = '#f0fdfa';
-                filterCatSelect.style.color = '#0f766e';
+                filterCatSelect.style.borderColor = g.isGirls ? '#be185d' : '#0f766e';
+                filterCatSelect.style.backgroundColor = g.isGirls ? '#fdf2f8' : '#f0fdfa';
+                filterCatSelect.style.color = g.isGirls ? '#be185d' : '#0f766e';
             } else {
                 filterCatSelect.style.borderColor = 'var(--border)';
                 filterCatSelect.style.backgroundColor = '#ffffff';
@@ -3477,17 +3726,17 @@
         }
         if (catBadge) {
             if (mode === 'موظف') {
-                catBadge.innerHTML = '<i class="fa-solid fa-user-tie"></i> الموظفون فقط';
-                catBadge.style.background = '#dbeafe';
-                catBadge.style.color = '#1e40af';
-                catBadge.style.borderColor = '#93c5fd';
+                catBadge.innerHTML = `<i class="fa-solid fa-user-tie"></i> ${g.staffOnly}`;
+                catBadge.style.background = g.isGirls ? '#fae8ff' : '#dbeafe';
+                catBadge.style.color = g.isGirls ? '#86198f' : '#1e40af';
+                catBadge.style.borderColor = g.isGirls ? '#f0abfc' : '#93c5fd';
             } else if (mode === 'طالب') {
-                catBadge.innerHTML = '<i class="fa-solid fa-user-graduate"></i> الطلاب فقط';
-                catBadge.style.background = '#ccfbf1';
-                catBadge.style.color = '#0f766e';
-                catBadge.style.borderColor = '#5eead4';
+                catBadge.innerHTML = `<i class="fa-solid fa-user-graduate"></i> ${g.studentOnly}`;
+                catBadge.style.background = g.isGirls ? '#fce7f3' : '#ccfbf1';
+                catBadge.style.color = g.isGirls ? '#be185d' : '#0f766e';
+                catBadge.style.borderColor = g.isGirls ? '#f9a8d4' : '#5eead4';
             } else {
-                catBadge.innerHTML = '<i class="fa-solid fa-layer-group"></i> الكل (موظفين وطلاب)';
+                catBadge.innerHTML = `<i class="fa-solid fa-layer-group"></i> الكل (${g.staffPluralAcc} و${g.studentPluralAcc})`;
                 catBadge.style.background = '#f1f5f9';
                 catBadge.style.color = '#334155';
                 catBadge.style.borderColor = '#cbd5e1';
@@ -3580,12 +3829,11 @@
         document.getElementById('mgrRecorderSign').textContent = settings.recorderName || '........................................';
         document.getElementById('mgrPrincipalSign').textContent = settings.principalName || '........................................';
 
-        const subtitleEl = document.getElementById('mgrReportSubtitle');
-        if (subtitleEl) {
-            subtitleEl.textContent = sharedReportMeta.scopeLabel
-                ? `نطاق التقرير: ${sharedReportMeta.scopeLabel} — مُعدّ ومرفوع للاطلاع والاعتماد`
-                : 'مُعدّ ومرفوع للاطلاع والاعتماد';
-        }
+        const g = getGenderLabels();
+        const mgrRecLbl = document.getElementById('mgrRecorderTitleLbl');
+        const mgrPriLbl = document.getElementById('mgrPrincipalTitleLbl');
+        if (mgrRecLbl) mgrRecLbl.textContent = `${g.recorderTitle}:`;
+        if (mgrPriLbl) mgrPriLbl.textContent = `يعتمد / ${g.managerTitle}:`;
 
         const mgrLogoImg = document.getElementById('mgrLogoImage');
         if (mgrLogoImg) mgrLogoImg.src = FIXED_LOGO_URL;
@@ -3990,13 +4238,19 @@
         const absences = scopedRecords.filter(r => r.type === 'غياب').length;
         const perms = scopedRecords.filter(r => r.type === 'استئذان').length;
         const schoolLabel = settings.schoolName ? ` (${settings.schoolName})` : '';
+        const isGirls = schoolGender === 'girls';
 
-        const msg =
-            `السلام عليكم ورحمة الله وبركاته\n` +
-            `سعادة مدير المدرسة الموقر${schoolLabel}\n` +
-            `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي (${scopeLabel}):\n` +
-            `• إجمالي الحالات: ${scopedRecords.length} (غياب: ${absences} | تأخير: ${delays} | استئذان: ${perms})\n\n` +
-            `رابط التقرير:\n${shareUrl}`;
+        const msg = isGirls
+            ? `السلام عليكم ورحمة الله وبركاته\n` +
+              `سعادة مديرة المدرسة الموقرة${schoolLabel}\n` +
+              `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي (${scopeLabel}):\n` +
+              `• إجمالي الحالات: ${scopedRecords.length} (غياب: ${absences} | تأخير: ${delays} | استئذان: ${perms})\n\n` +
+              `رابط التقرير:\n${shareUrl}`
+            : `السلام عليكم ورحمة الله وبركاته\n` +
+              `سعادة مدير المدرسة الموقر${schoolLabel}\n` +
+              `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي (${scopeLabel}):\n` +
+              `• إجمالي الحالات: ${scopedRecords.length} (غياب: ${absences} | تأخير: ${delays} | استئذان: ${perms})\n\n` +
+              `رابط التقرير:\n${shareUrl}`;
 
         const waUrl = phone
             ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
@@ -4036,17 +4290,24 @@
                 activeWorkspaceMode = savedMode;
             }
         } catch (e) {}
-    }
 
-    function persistRecords() {
         try {
-            localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+            const savedGender = localStorage.getItem(SCHOOL_GENDER_KEY);
+            if (savedGender === 'girls' || savedGender === 'boys') {
+                schoolGender = savedGender;
+            }
         } catch (e) {}
     }
 
     function persistSettings() {
         try {
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {}
+    }
+
+    function persistRecords() {
+        try {
+            localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
         } catch (e) {}
     }
 
@@ -5149,9 +5410,14 @@
     function buildWhatsAppMessageForRecord(rec) {
         const cat = resolveRecordCategory(rec);
         const schoolStr = settings.schoolName ? `إدارة ${settings.schoolName}` : 'إدارة المدرسة';
+        const isGirls = schoolGender === 'girls';
         const greeting = cat === 'طالب'
-            ? `المكرم ولي أمر الطالب / ${rec.name} (${rec.role || 'طالب'}) حفظه الله`
-            : `الأستاذ الفاضل / ${rec.name} (${rec.role || 'موظف'}) حفظه الله`;
+            ? (isGirls
+                ? `المكرمة ولية أمر الطالبة / ${rec.name} (${rec.role || 'طالبة'}) حفظها الله`
+                : `المكرم ولي أمر الطالب / ${rec.name} (${rec.role || 'طالب'}) حفظه الله`)
+            : (isGirls
+                ? `الأستاذة الفاضلة / ${rec.name} (${rec.role || 'موظفة'}) حفظها الله`
+                : `الأستاذ الفاضل / ${rec.name} (${rec.role || 'موظف'}) حفظه الله`);
 
         return (
             `السلام عليكم ورحمة الله وبركاته\n` +
@@ -5219,9 +5485,14 @@
     function openWhatsAppForFrequentPerson(name, count) {
         const meta = resolvePersonMeta(name);
         const schoolStr = settings.schoolName ? `إدارة ${settings.schoolName}` : 'إدارة المدرسة';
+        const isGirls = schoolGender === 'girls';
         const greeting = meta.category === 'طالب'
-            ? `المكرم ولي أمر الطالب / ${name} حفظه الله`
-            : `الأستاذ الفاضل / ${name} حفظه الله`;
+            ? (isGirls
+                ? `المكرمة ولية أمر الطالبة / ${name} حفظها الله`
+                : `المكرم ولي أمر الطالب / ${name} حفظه الله`)
+            : (isGirls
+                ? `الأستاذة الفاضلة / ${name} حفظها الله`
+                : `الأستاذ الفاضل / ${name} حفظه الله`);
 
         const msg =
             `السلام عليكم ورحمة الله وبركاته\n` +
