@@ -882,6 +882,27 @@
             border-right: 4px solid #16a34a;
         }
 
+        .dropdown-pick-chk {
+            width: 19px;
+            height: 19px;
+            accent-color: #16a34a;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .dropdown-footer-confirm {
+            position: sticky;
+            bottom: 0;
+            background: #f8fafc;
+            border-top: 1.5px solid #cbd5e1;
+            padding: 0.55rem 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            z-index: 3;
+        }
+
         .dir-tabs {
             display: flex;
             gap: 0.5rem;
@@ -2463,12 +2484,15 @@
                                                 <button type="button" class="d-pill" onclick="setDropdownCategory('موظف', this)">الموظفون</button>
                                                 <button type="button" class="d-pill" onclick="setDropdownCategory('طالب', this)">الطلاب</button>
                                             </div>
-                                            <div style="display: flex; align-items: center; gap: 0.45rem;">
-                                                <button type="button" class="d-pill" style="background:#eff6ff; color:#1d4ed8; border-color:#93c5fd;" onclick="addVisibleDropdownPeople()">+ تحديد الكل</button>
-                                                <span style="font-size: 0.74rem; color: var(--text-gray);" id="dropdownMatchCount">0 اسم</span>
-                                            </div>
+                                            <span style="font-size: 0.74rem; color: var(--text-gray);" id="dropdownMatchCount">0 اسم</span>
                                         </div>
                                         <div id="smartDropdownList"></div>
+                                        <div class="dropdown-footer-confirm" id="smartDropdownFooter" style="display: none;">
+                                            <span style="font-size: 0.82rem; font-weight: 800; color: var(--primary);" id="dropdownSelectedCounter">تم تحديد (0) اسم</span>
+                                            <button type="button" class="btn btn-primary btn-sm" onmousedown="event.preventDefault(); confirmSmartDropdownSelection()" onclick="confirmSmartDropdownSelection()">
+                                                <i class="fa-solid fa-check"></i> إضافة المختارين دفعة واحدة
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                                 <button type="button" class="btn-directory-trigger" onclick="openDirectoryModal()" title="إضافة أو استيراد قوائم الأسماء">
@@ -2845,8 +2869,8 @@
                         </select>
                     </div>
                     <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="pickAllFilteredDirectoryPeople()">
-                            <i class="fa-solid fa-check-double"></i> اختيار الكل للتسجيل
+                        <button type="button" class="btn btn-primary btn-sm" onclick="closeDirectoryModal()">
+                            <i class="fa-solid fa-check"></i> اعتماد المختارين (<span id="dirSelectedBtnCount">0</span>)
                         </button>
                         <button type="button" class="btn btn-outline btn-sm" onclick="exportDirectoryToExcel()">
                             <i class="fa-solid fa-file-export"></i> تصدير الدليل Excel
@@ -2861,12 +2885,13 @@
                     <table>
                         <thead>
                             <tr>
+                                <th style="width: 48px;">تحديد</th>
                                 <th style="width: 45px;">م</th>
                                 <th>الاسم</th>
                                 <th>الصفة / الصف</th>
                                 <th>رقم الجوال</th>
                                 <th style="width: 85px;">التصنيف</th>
-                                <th style="width: 110px;">اختيار / حذف</th>
+                                <th style="width: 70px;">حذف</th>
                             </tr>
                         </thead>
                         <tbody id="dirTableBody"></tbody>
@@ -2875,7 +2900,7 @@
             </div>
         </div>
         <div class="modal-bottom">
-            <button type="button" class="btn btn-outline" onclick="closeDirectoryModal()">إغلاق</button>
+            <button type="button" class="btn btn-primary" onclick="closeDirectoryModal()">إضافة المختارين وإغلاق</button>
         </div>
     </div>
 </div>
@@ -4502,39 +4527,19 @@
         renderSmartDropdownList();
     }
 
-    function addVisibleDropdownPeople() {
-        const query = document.getElementById('inputName').value.trim().toLowerCase();
-        const matches = directoryPeople.filter(p => {
-            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
-            const matchQ = !query || p.name.toLowerCase().includes(query) || (p.role && p.role.toLowerCase().includes(query));
-            return matchCat && matchQ;
-        });
-
-        let added = 0;
-        matches.forEach(p => {
-            if (!selectedFormPeople.some(sp => sp.name === p.name)) {
-                selectedFormPeople.push({
-                    name: p.name,
-                    role: p.role || '-',
-                    category: p.category || 'موظف',
-                    phone: p.phone || ''
-                });
-                added++;
-            }
-        });
-
-        document.getElementById('inputName').value = '';
-        document.getElementById('btnClearName').style.display = 'none';
-        renderSelectedPeopleChips();
-        renderSmartDropdownList();
-        if (added > 0) {
-            notifyToast(`تمت إضافة (${added}) اسم لقائمة التسجيل الجماعي`, 'success');
+    function confirmSmartDropdownSelection() {
+        closeSmartDropdown();
+        if (selectedFormPeople.length > 0) {
+            notifyToast(`تم اختيار (${selectedFormPeople.length}) اسم للتسجيل دفعة واحدة`, 'success');
         }
     }
 
     function renderSmartDropdownList() {
         const query = document.getElementById('inputName').value.trim().toLowerCase();
         const listBox = document.getElementById('smartDropdownList');
+        const footerBox = document.getElementById('smartDropdownFooter');
+        const footerCounter = document.getElementById('dropdownSelectedCounter');
+
         const matches = directoryPeople.filter(p => {
             const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
             const matchQ = !query || p.name.toLowerCase().includes(query) || (p.role && p.role.toLowerCase().includes(query));
@@ -4542,6 +4547,15 @@
         });
 
         document.getElementById('dropdownMatchCount').textContent = `${matches.length} اسم`;
+
+        if (footerBox && footerCounter) {
+            if (selectedFormPeople.length > 0) {
+                footerBox.style.display = 'flex';
+                footerCounter.textContent = `تم تحديد (${selectedFormPeople.length}) اسم`;
+            } else {
+                footerBox.style.display = 'none';
+            }
+        }
 
         if (matches.length === 0) {
             listBox.innerHTML = `<div class="dropdown-empty">لا توجد أسماء مطابقة في الدليل. يمكنك كتابة الاسم مباشرة وسيُحفظ تلقائياً، أو إضافته من زر <strong>"الدليل"</strong>.</div>`;
@@ -4552,15 +4566,14 @@
             const isPicked = selectedFormPeople.some(sp => sp.name === p.name);
             return `
             <div class="dropdown-item ${idx === dropdownHighlightIdx ? 'highlighted' : ''} ${isPicked ? 'already-picked' : ''}"
-                 onmousedown="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
-                 ontouchend="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
-                 onclick="selectPersonFromDropdown('${p.id}')">
+                 onmousedown="event.preventDefault(); selectPersonFromDropdown('${p.id}')">
                 <div class="dropdown-item-main">
+                    <input type="checkbox" class="dropdown-pick-chk" ${isPicked ? 'checked' : ''} tabindex="-1" aria-label="تحديد ${escapeHtml(p.name)}">
                     <div class="dropdown-avatar ${p.category === 'طالب' ? 'student' : 'staff'}">
-                        <i class="fa-solid ${isPicked ? 'fa-check' : (p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie')}"></i>
+                        <i class="fa-solid ${p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie'}"></i>
                     </div>
                     <div>
-                        <div class="dropdown-name">${escapeHtml(p.name)} ${isPicked ? '<span style="color:#16a34a; font-size:0.75rem;">(مختار ✓)</span>' : ''}</div>
+                        <div class="dropdown-name">${escapeHtml(p.name)}</div>
                         ${p.phone ? `<small style="color:#16a34a; font-size:0.74rem;"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(p.phone)}</small>` : ''}
                     </div>
                 </div>
@@ -4609,55 +4622,6 @@
         if (clearBtn) clearBtn.style.display = 'none';
         renderSelectedPeopleChips();
         renderSmartDropdownList();
-    }
-
-    function renderSmartDropdownList() {
-        const query = document.getElementById('inputName').value.trim().toLowerCase();
-        const listBox = document.getElementById('smartDropdownList');
-        const matches = directoryPeople.filter(p => {
-            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
-            const matchQ = !query || p.name.toLowerCase().includes(query) || (p.role && p.role.toLowerCase().includes(query));
-            return matchCat && matchQ;
-        });
-
-        document.getElementById('dropdownMatchCount').textContent = `${matches.length} اسم`;
-
-        if (matches.length === 0) {
-            listBox.innerHTML = `<div class="dropdown-empty">لا توجد أسماء مطابقة في الدليل. يمكنك كتابة الاسم مباشرة وسيُحفظ تلقائياً، أو إضافته من زر <strong>"الدليل"</strong>.</div>`;
-            return;
-        }
-
-        listBox.innerHTML = matches.slice(0, 40).map((p, idx) => `
-            <div class="dropdown-item ${idx === dropdownHighlightIdx ? 'highlighted' : ''}"
-                 onmousedown="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
-                 ontouchend="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
-                 onclick="selectPersonFromDropdown('${p.id}')">
-                <div class="dropdown-item-main">
-                    <div class="dropdown-avatar ${p.category === 'طالب' ? 'student' : 'staff'}">
-                        <i class="fa-solid ${p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie'}"></i>
-                    </div>
-                    <div>
-                        <div class="dropdown-name">${escapeHtml(p.name)}</div>
-                        ${p.phone ? `<small style="color:#16a34a; font-size:0.74rem;"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(p.phone)}</small>` : ''}
-                    </div>
-                </div>
-                <span class="dropdown-role-badge">${escapeHtml(p.role || p.category)}</span>
-            </div>
-        `).join('');
-    }
-
-    function selectPersonFromDropdown(personId) {
-        const p = directoryPeople.find(item => String(item.id) === String(personId));
-        if (!p) return;
-        const nameInput = document.getElementById('inputName');
-        const phoneInput = document.getElementById('inputPhone');
-        const clearBtn = document.getElementById('btnClearName');
-
-        nameInput.value = p.name;
-        phoneInput.value = p.phone || '';
-        if (clearBtn) clearBtn.style.display = 'flex';
-        closeSmartDropdown();
-        nameInput.blur();
     }
 
     function handleSmartKeydown(e) {
@@ -4860,6 +4824,8 @@
         const tbody = document.getElementById('dirTableBody');
         const q = document.getElementById('dirSearchInput').value.trim().toLowerCase();
         const cat = document.getElementById('dirFilterCat').value;
+        const btnCountEl = document.getElementById('dirSelectedBtnCount');
+        if (btnCountEl) btnCountEl.textContent = selectedFormPeople.length;
 
         const filtered = directoryPeople.filter(p => {
             const matchCat = cat === 'الكل' || p.category === cat;
@@ -4868,56 +4834,33 @@
         });
 
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="padding:1.2rem; color:var(--text-gray);">لا توجد أسماء مضافة في الدليل بعد.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="padding:1.2rem; color:var(--text-gray);">لا توجد أسماء مضافة في الدليل بعد.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = filtered.map((p, idx) => `
-            <tr>
+        tbody.innerHTML = filtered.map((p, idx) => {
+            const isPicked = selectedFormPeople.some(sp => sp.name === p.name);
+            return `
+            <tr style="${isPicked ? 'background:#f0fdf4;' : ''}">
+                <td>
+                    <input type="checkbox" class="dropdown-pick-chk" ${isPicked ? 'checked' : ''} onchange="pickFromDirectoryModal('${p.id}')">
+                </td>
                 <td>${idx + 1}</td>
-                <td style="text-align:right; font-weight:800;">${escapeHtml(p.name)}</td>
+                <td style="text-align:right; font-weight:800; cursor:pointer;" onclick="pickFromDirectoryModal('${p.id}')">${escapeHtml(p.name)}</td>
                 <td>${escapeHtml(p.role || '-')}</td>
                 <td dir="ltr">${escapeHtml(p.phone || '-')}</td>
                 <td><span class="cat-badge cat-${p.category}">${escapeHtml(p.category)}</span></td>
                 <td>
-                    <button type="button" class="btn btn-primary btn-sm" style="height:28px; padding:0 0.5rem;" onclick="pickFromDirectoryModal(${p.id})">اختيار</button>
-                    <button type="button" class="action-icon-btn del" style="width:28px; height:28px;" onclick="deleteDirectoryPerson(${p.id})"><i class="fa-solid fa-trash"></i></button>
+                    <button type="button" class="action-icon-btn del" style="width:28px; height:28px;" onclick="deleteDirectoryPerson('${p.id}')"><i class="fa-solid fa-trash"></i></button>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     function pickFromDirectoryModal(id) {
         selectPersonFromDropdown(id);
         renderDirectoryList();
-    }
-
-    function pickAllFilteredDirectoryPeople() {
-        const q = document.getElementById('dirSearchInput').value.trim().toLowerCase();
-        const cat = document.getElementById('dirFilterCat').value;
-        const filtered = directoryPeople.filter(p => {
-            const matchCat = cat === 'الكل' || p.category === cat;
-            const matchQ = !q || p.name.toLowerCase().includes(q) || (p.role && p.role.toLowerCase().includes(q));
-            return matchCat && matchQ;
-        });
-
-        let added = 0;
-        filtered.forEach(p => {
-            if (!selectedFormPeople.some(sp => sp.name === p.name)) {
-                selectedFormPeople.push({
-                    name: p.name,
-                    role: p.role || '-',
-                    category: p.category || 'موظف',
-                    phone: p.phone || ''
-                });
-                added++;
-            }
-        });
-        renderSelectedPeopleChips();
-        closeDirectoryModal();
-        if (added > 0) {
-            notifyToast(`تم اختيار (${added}) اسم للتسجيل دفعة واحدة`, 'success');
-        }
     }
 
     function deleteDirectoryPerson(id) {
