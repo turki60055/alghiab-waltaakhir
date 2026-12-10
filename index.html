@@ -1418,6 +1418,106 @@
             font-weight: 800;
         }
 
+        /* =========================================================
+           شريط التبديل البارز بين (كلاهما / الموظفين / الطلاب)
+           ========================================================= */
+        .workspace-mode-bar {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            border: 1.5px solid #cbd5e1;
+            border-right: 6px solid var(--primary-accent);
+            box-shadow: var(--shadow-md);
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .workspace-mode-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .workspace-mode-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--primary-soft);
+            color: var(--primary-accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+            transition: all 0.25s ease;
+        }
+
+        .workspace-mode-switcher {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            background: #f1f5f9;
+            padding: 0.35rem;
+            border-radius: 14px;
+            border: 1.5px solid #e2e8f0;
+            gap: 0.35rem;
+            min-width: 390px;
+        }
+
+        .ws-mode-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-gray);
+            padding: 0.55rem 0.95rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+        }
+
+        .ws-mode-btn:hover {
+            color: var(--text-dark);
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .ws-mode-btn.active[data-mode="الكل"] {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(15, 41, 66, 0.22);
+        }
+
+        .ws-mode-btn.active[data-mode="موظف"] {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .ws-mode-btn.active[data-mode="طالب"] {
+            background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+        }
+
+        .ws-count-pill {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.08rem 0.48rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+        }
+
+        .ws-mode-btn:not(.active) .ws-count-pill {
+            background: #e2e8f0;
+            color: var(--text-dark);
+        }
+
         .btn-share-manager {
             background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
             color: #ffffff;
@@ -1807,6 +1907,18 @@
                 flex-direction: column;
                 align-items: stretch;
             }
+            .workspace-mode-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .workspace-mode-switcher {
+                min-width: 100%;
+                width: 100%;
+            }
+            .ws-mode-btn {
+                padding: 0.5rem 0.4rem;
+                font-size: 0.8rem;
+            }
             .modal-dialog {
                 max-width: 100% !important;
                 margin: 0;
@@ -1988,7 +2100,7 @@
             <div class="header-left-block">
                 <div class="system-badge-title">
                     <i class="fa-solid fa-clock-rotate-left"></i>
-                    <span>سجل متابعة الغياب والتأخير والاستئذان</span>
+                    <span id="hdrSystemMainTitle">سجل متابعة الغياب والتأخير والاستئذان</span>
                 </div>
                 <div class="system-meta-row">
                     <span class="meta-chip"><i class="fa-regular fa-calendar"></i> <span id="hdrLiveDate">--/--/---- هـ</span></span>
@@ -2012,6 +2124,40 @@
 
         </div>
     </header>
+
+    <!-- شريط اختيار نطاق العمل البارز (كلاهما / الموظفين / الطلاب) -->
+    <section class="workspace-mode-bar no-print" id="workspaceModeBar">
+        <div class="workspace-mode-info">
+            <div class="workspace-mode-icon" id="wsModeIcon">
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+                <div style="font-size: 1.02rem; font-weight: 900; color: var(--primary);" id="wsModeHeading">
+                    نطاق المتابعة النشط: كلاهما (الموظفون والطلاب)
+                </div>
+                <p style="font-size: 0.82rem; color: var(--text-gray);" id="wsModeSubtext">
+                    النظام يعرض ويرصد جميع حركات الموظفين والطلاب معاً — اختر فئة محددة لتخصيص الواجهة بالكامل.
+                </p>
+            </div>
+        </div>
+        <div class="workspace-mode-switcher" role="group" aria-label="اختيار فئة المتابعة">
+            <button type="button" class="ws-mode-btn active" data-mode="الكل" onclick="setWorkspaceMode('الكل')">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>كلاهما</span>
+                <span class="ws-count-pill" id="wsCountAll">0</span>
+            </button>
+            <button type="button" class="ws-mode-btn" data-mode="موظف" onclick="setWorkspaceMode('موظف')">
+                <i class="fa-solid fa-user-tie"></i>
+                <span>الموظفون</span>
+                <span class="ws-count-pill" id="wsCountStaff">0</span>
+            </button>
+            <button type="button" class="ws-mode-btn" data-mode="طالب" onclick="setWorkspaceMode('طالب')">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>الطلاب</span>
+                <span class="ws-count-pill" id="wsCountStudents">0</span>
+            </button>
+        </div>
+    </section>
 
     <!-- 2. شريط الربط والمزامنة الفورية مع ملف Excel -->
     <section class="excel-sync-panel no-print" id="excelSyncSection">
@@ -2089,7 +2235,7 @@
     <!-- 4. نموذج تسجيل الحركة الذكي -->
     <section class="section-card no-print" id="entryFormSection">
         <div class="section-header">
-            <h2 class="section-title"><i class="fa-solid fa-pen-to-square"></i> تسجيل حركة جديدة (تأخير / غياب / استئذان)</h2>
+            <h2 class="section-title"><i class="fa-solid fa-pen-to-square"></i> <span id="entryFormTitle">تسجيل حركة جديدة (تأخير / غياب / استئذان)</span></h2>
             <span class="official-hours-pill">وقت الدوام المعتمد: <strong id="badgeStart">07:00</strong> إلى <strong id="badgeEnd">13:30</strong> | نصاب اليوم: <strong id="badgeDailyQuota">7 ساعات</strong></span>
         </div>
 
@@ -2103,7 +2249,7 @@
 
             <div class="entry-form-grid">
                 <div class="field-box field-span-2">
-                    <label for="inputName">اسم الموظف / الطالب (ابحث أو اختر من الدليل) <span class="req-star">*</span></label>
+                    <label for="inputName" id="lblInputName">اسم الموظف / الطالب (ابحث أو اختر من الدليل) <span class="req-star">*</span></label>
                     <div class="smart-name-wrapper" id="smartNameContainer">
                         <div class="smart-input-box">
                             <input type="text" id="inputName" placeholder="ابدأ بكتابة الاسم أو انقر للاختيار السريع..."
@@ -2221,7 +2367,7 @@
 
                 <!-- حقل رقم الجوال للإرسال السريع عبر واتساب -->
                 <div class="field-box field-span-2">
-                    <label for="inputPhone"><i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / الموظف (لإرسال إشعار واتساب)</label>
+                    <label for="inputPhone" id="lblInputPhone"><i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / الموظف (لإرسال إشعار واتساب)</label>
                     <div style="display: flex; gap: 0.5rem; align-items: center;">
                         <input type="text" id="inputPhone" dir="ltr" style="text-align: right;" placeholder="مثال: 05XXXXXXXX (يُجلب تلقائياً من الدليل)">
                         <button type="button" class="btn btn-whatsapp" onclick="openWhatsAppFromForm()" title="فتح واتساب لإرسال إشعار بالحركة الحالية">
@@ -2248,7 +2394,7 @@
     <!-- 5. شريط الفلترة وجدول السجلات -->
     <section class="section-card">
         <div class="section-header no-print">
-            <h2 class="section-title"><i class="fa-solid fa-table-list"></i> سجل المتابعة التفصيلي (<span id="rowsCountBadge">0</span>)</h2>
+            <h2 class="section-title"><i class="fa-solid fa-table-list"></i> <span id="tableSectionTitle">سجل المتابعة التفصيلي</span> (<span id="rowsCountBadge">0</span>)</h2>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" id="tableHeaderActionBtns">
                 <button type="button" class="btn btn-whatsapp btn-sm" onclick="selectNextBatchOfTen()" title="تحديد أول 10 سجلات غير مرسلة تلقائياً">
                     <i class="fa-solid fa-check-double"></i> تحديد 10 تلقائياً
@@ -2715,9 +2861,11 @@
     const RECORDS_KEY = 'school_attendance_records_v2';
     const SETTINGS_KEY = 'school_attendance_settings_v2';
     const DIRECTORY_KEY = 'school_attendance_directory_v1';
+    const WORKSPACE_MODE_KEY = 'school_attendance_workspace_mode_v1';
 
     let records = [];
     let directoryPeople = [];
+    let activeWorkspaceMode = 'الكل'; // 'الكل' | 'موظف' | 'طالب'
     let dropdownCategoryFilter = 'الكل';
     let dropdownHighlightIdx = -1;
     let settings = {
@@ -2776,8 +2924,118 @@
         syncSettingsToScreen();
         initializeFormDefaults();
         selectMovementTile('تأخير');
+        setWorkspaceMode(activeWorkspaceMode, true);
+    }
+
+    function setWorkspaceMode(mode, isInitial = false) {
+        if (!['الكل', 'موظف', 'طالب'].includes(mode)) mode = 'الكل';
+        activeWorkspaceMode = mode;
+        try {
+            localStorage.setItem(WORKSPACE_MODE_KEY, mode);
+        } catch (e) {}
+
+        // تحديث أزرار التبديل البارزة
+        document.querySelectorAll('#workspaceModeBar .ws-mode-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === mode);
+        });
+
+        const modeBar = document.getElementById('workspaceModeBar');
+        const modeIcon = document.getElementById('wsModeIcon');
+        const modeHeading = document.getElementById('wsModeHeading');
+        const modeSubtext = document.getElementById('wsModeSubtext');
+        const hdrSystemTitle = document.getElementById('hdrSystemMainTitle');
+        const entryFormTitle = document.getElementById('entryFormTitle');
+        const lblInputName = document.getElementById('lblInputName');
+        const inputName = document.getElementById('inputName');
+        const lblInputPhone = document.getElementById('lblInputPhone');
+        const tableSectionTitle = document.getElementById('tableSectionTitle');
+        const filterCatSelect = document.getElementById('filterCategory');
+
+        if (mode === 'موظف') {
+            if (modeBar) modeBar.style.borderRightColor = '#2563eb';
+            if (modeIcon) {
+                modeIcon.style.background = '#dbeafe';
+                modeIcon.style.color = '#1d4ed8';
+                modeIcon.innerHTML = '<i class="fa-solid fa-user-tie"></i>';
+            }
+            if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: الموظفون فقط (معلمون وإداريون)';
+            if (modeSubtext) modeSubtext.textContent = 'البرنامج مخصص الآن لرصد وإحصاء وتقارير الموظفين فقط.';
+            if (hdrSystemTitle) hdrSystemTitle.textContent = 'سجل متابعة غياب وتأخير واستئذان الموظفين';
+            if (entryFormTitle) entryFormTitle.textContent = 'تسجيل حركة موظف جديدة (تأخير / غياب / استئذان)';
+            if (lblInputName) lblInputName.innerHTML = 'اسم الموظف (ابحث أو اختر من قائمة الموظفين) <span class="req-star">*</span>';
+            if (inputName) inputName.placeholder = 'ابدأ بكتابة اسم الموظف أو انقر للاختيار السريع...';
+            if (lblInputPhone) lblInputPhone.innerHTML = '<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال الموظف (لإرسال إشعار واتساب)';
+            if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي للموظفين';
+            dropdownCategoryFilter = 'موظف';
+        } else if (mode === 'طالب') {
+            if (modeBar) modeBar.style.borderRightColor = '#0f766e';
+            if (modeIcon) {
+                modeIcon.style.background = '#ccfbf1';
+                modeIcon.style.color = '#0f766e';
+                modeIcon.innerHTML = '<i class="fa-solid fa-user-graduate"></i>';
+            }
+            if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: الطلاب فقط';
+            if (modeSubtext) modeSubtext.textContent = 'البرنامج مخصص الآن لرصد وإحصاء وتقارير الطلاب ومراسلة أولياء الأمور فقط.';
+            if (hdrSystemTitle) hdrSystemTitle.textContent = 'سجل متابعة غياب وتأخير واستئذان الطلاب';
+            if (entryFormTitle) entryFormTitle.textContent = 'تسجيل حركة طالب جديدة (تأخير / غياب / استئذان)';
+            if (lblInputName) lblInputName.innerHTML = 'اسم الطالب (ابحث أو اختر من قائمة الطلاب) <span class="req-star">*</span>';
+            if (inputName) inputName.placeholder = 'ابدأ بكتابة اسم الطالب أو انقر للاختيار السريع...';
+            if (lblInputPhone) lblInputPhone.innerHTML = '<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي أمر الطالب (لإرسال إشعار واتساب)';
+            if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي للطلاب';
+            dropdownCategoryFilter = 'طالب';
+        } else {
+            if (modeBar) modeBar.style.borderRightColor = '#2563eb';
+            if (modeIcon) {
+                modeIcon.style.background = '#eff6ff';
+                modeIcon.style.color = '#2563eb';
+                modeIcon.innerHTML = '<i class="fa-solid fa-users"></i>';
+            }
+            if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: كلاهما (الموظفون والطلاب)';
+            if (modeSubtext) modeSubtext.textContent = 'النظام يعرض ويرصد جميع حركات الموظفين والطلاب معاً — اختر فئة محددة لتخصيص الواجهة بالكامل.';
+            if (hdrSystemTitle) hdrSystemTitle.textContent = 'سجل متابعة الغياب والتأخير والاستئذان';
+            if (entryFormTitle) entryFormTitle.textContent = 'تسجيل حركة جديدة (تأخير / غياب / استئذان)';
+            if (lblInputName) lblInputName.innerHTML = 'اسم الموظف / الطالب (ابحث أو اختر من الدليل) <span class="req-star">*</span>';
+            if (inputName) inputName.placeholder = 'ابدأ بكتابة الاسم أو انقر للاختيار السريع...';
+            if (lblInputPhone) lblInputPhone.innerHTML = '<i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / الموظف (لإرسال إشعار واتساب)';
+            if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي';
+            dropdownCategoryFilter = 'الكل';
+        }
+
+        // مزامنة تبويبات القائمة الذكية وفلتر الجدول مع الاختيار النشط
+        document.querySelectorAll('#smartDropdown .d-pill').forEach(pill => {
+            const pText = pill.textContent.trim();
+            const isMatch = (mode === 'الكل' && pText === 'الكل') ||
+                            (mode === 'موظف' && pText === 'الموظفون') ||
+                            (mode === 'طالب' && pText === 'الطلاب');
+            pill.classList.toggle('active', isMatch);
+        });
+
+        if (filterCatSelect) {
+            filterCatSelect.value = mode;
+        }
+
+        selectedBatchIds.clear();
+        updateBulkCounterUI();
         renderRecordsTable();
         refreshKpis();
+
+        if (!isInitial) {
+            const labelMap = { 'الكل': 'كلاهما (الموظفون والطلاب)', 'موظف': 'الموظفين فقط', 'طالب': 'الطلاب فقط' };
+            notifyToast(`تم تخصيص البرنامج لـ: ${labelMap[mode]}`, 'success');
+        }
+    }
+
+    function updateWorkspaceCounters() {
+        const totalAll = records.length;
+        const totalStaff = records.filter(r => resolveRecordCategory(r) === 'موظف').length;
+        const totalStudents = records.filter(r => resolveRecordCategory(r) === 'طالب').length;
+
+        const elAll = document.getElementById('wsCountAll');
+        const elStaff = document.getElementById('wsCountStaff');
+        const elStud = document.getElementById('wsCountStudents');
+        if (elAll) elAll.textContent = totalAll;
+        if (elStaff) elStaff.textContent = totalStaff;
+        if (elStud) elStud.textContent = totalStudents;
     }
 
     let sharedReportMeta = { generatedAt: '', scopeLabel: '' };
@@ -3024,6 +3282,12 @@
     }
 
     function openShareManagerModal() {
+        const scopeSel = document.getElementById('shareScopeSelect');
+        if (scopeSel) {
+            if (activeWorkspaceMode === 'موظف') scopeSel.value = 'staff';
+            else if (activeWorkspaceMode === 'طالب') scopeSel.value = 'students';
+            else scopeSel.value = 'all';
+        }
         document.getElementById('shareManagerModal').classList.add('open');
         generateManagerShareLink();
     }
@@ -3295,6 +3559,13 @@
             const rawDir = localStorage.getItem(DIRECTORY_KEY);
             if (rawDir) directoryPeople = JSON.parse(rawDir) || [];
         } catch (e) { directoryPeople = []; }
+
+        try {
+            const savedMode = localStorage.getItem(WORKSPACE_MODE_KEY);
+            if (savedMode && ['الكل', 'موظف', 'طالب'].includes(savedMode)) {
+                activeWorkspaceMode = savedMode;
+            }
+        } catch (e) {}
     }
 
     function persistRecords() {
@@ -3488,7 +3759,8 @@
         if (found) {
             return { role: found.role || '-', category: found.category || 'موظف', phone: found.phone || '' };
         }
-        return { role: '-', category: 'موظف', phone: '' };
+        const defaultCat = activeWorkspaceMode === 'طالب' ? 'طالب' : 'موظف';
+        return { role: '-', category: defaultCat, phone: '' };
     }
 
     function resolveRecordCategory(rec) {
@@ -3781,7 +4053,9 @@
 
     function resetFilters() {
         document.getElementById('filterSearch').value = '';
-        if (document.getElementById('filterCategory')) document.getElementById('filterCategory').value = 'الكل';
+        if (document.getElementById('filterCategory')) {
+            document.getElementById('filterCategory').value = activeWorkspaceMode;
+        }
         document.getElementById('filterType').value = 'الكل';
         document.getElementById('filterFrom').value = '';
         document.getElementById('filterTo').value = '';
@@ -3789,9 +4063,15 @@
     }
 
     function refreshKpis() {
-        document.getElementById('kpiTotal').textContent = records.length;
+        updateWorkspaceCounters();
 
-        const delays = records.filter(r => r.type === 'تأخير');
+        const scopedRecords = activeWorkspaceMode === 'الكل'
+            ? records
+            : records.filter(r => resolveRecordCategory(r) === activeWorkspaceMode);
+
+        document.getElementById('kpiTotal').textContent = scopedRecords.length;
+
+        const delays = scopedRecords.filter(r => r.type === 'تأخير');
         const delayMins = delays.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
         const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
         const eqDays = dailyQuotaMins > 0 ? Math.floor(delayMins / dailyQuotaMins) : 0;
@@ -3800,13 +4080,13 @@
         document.getElementById('kpiDelayDuration').textContent =
             `${Math.floor(delayMins / 60)} ساعة و ${delayMins % 60} دقيقة` + (eqDays > 0 ? ` (يعادل ${eqDays} يوم)` : '');
 
-        const absences = records.filter(r => r.type === 'غياب');
+        const absences = scopedRecords.filter(r => r.type === 'غياب');
         const withExc = absences.filter(r => r.excuse !== 'بدون عذر').length;
         const noExc = absences.filter(r => r.excuse === 'بدون عذر').length;
         document.getElementById('kpiAbsenceCount').textContent = absences.length;
         document.getElementById('kpiAbsenceDetails').textContent = `بعذر: ${withExc} | بدون عذر: ${noExc}`;
 
-        const perms = records.filter(r => r.type === 'استئذان');
+        const perms = scopedRecords.filter(r => r.type === 'استئذان');
         const permMins = perms.reduce((s, r) => s + (Number(r.totalMinutes) || 0), 0);
         document.getElementById('kpiPermCount').textContent = perms.length;
         document.getElementById('kpiPermDuration').textContent =
@@ -3927,6 +4207,17 @@
     });
 
     function openDirectoryModal() {
+        if (activeWorkspaceMode === 'طالب') {
+            document.getElementById('bulkCategory').value = 'طالب';
+            document.getElementById('singleDirCat').value = 'طالب';
+            document.getElementById('dirFilterCat').value = 'طالب';
+        } else if (activeWorkspaceMode === 'موظف') {
+            document.getElementById('bulkCategory').value = 'موظف';
+            document.getElementById('singleDirCat').value = 'موظف';
+            document.getElementById('dirFilterCat').value = 'موظف';
+        } else {
+            document.getElementById('dirFilterCat').value = 'الكل';
+        }
         renderDirectoryList();
         document.getElementById('directoryModal').classList.add('open');
     }
