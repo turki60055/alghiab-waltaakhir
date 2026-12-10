@@ -830,6 +830,58 @@
             color: var(--text-gray);
         }
 
+        .selected-people-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.4rem;
+        }
+
+        .person-chip-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: var(--primary-soft);
+            border: 1px solid #93c5fd;
+            color: var(--primary);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            animation: modalPop 0.16s ease;
+        }
+
+        .person-chip-tag .chip-role {
+            font-size: 0.74rem;
+            color: var(--text-gray);
+            font-weight: 700;
+        }
+
+        .person-chip-tag .chip-remove {
+            background: #dbeafe;
+            border: none;
+            color: #1e40af;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.72rem;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .person-chip-tag .chip-remove:hover {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .dropdown-item.already-picked {
+            background: #f0fdf4;
+            border-right: 4px solid #16a34a;
+        }
+
         .dir-tabs {
             display: flex;
             gap: 0.5rem;
@@ -2392,16 +2444,16 @@
                 <div class="form-step-group">
                     <div class="step-group-title">
                         <span class="step-num-badge">1</span>
-                        <span>بيانات المستفيد والتاريخ</span>
+                        <span>بيانات المستفيدين والتاريخ (يمكنك اختيار شخص واحد أو عدة أشخاص للتسجيل دفعة واحدة)</span>
                     </div>
                     <div class="step-grid-2">
                         <div class="field-box">
-                            <label for="inputName" id="lblInputName">اسم الموظف / الطالب (ابحث أو اختر من الدليل) <span class="req-star">*</span></label>
+                            <label for="inputName" id="lblInputName">أسماء الموظفين / الطلاب (ابحث واختر شخصاً أو عدة أشخاص) <span class="req-star">*</span></label>
                             <div class="smart-name-wrapper" id="smartNameContainer">
                                 <div class="smart-input-box">
-                                    <input type="text" id="inputName" placeholder="ابدأ بكتابة الاسم أو انقر للاختيار السريع..."
-                                           onfocus="openSmartDropdown()" oninput="onSmartNameInput()" onkeydown="handleSmartKeydown(event)" required>
-                                    <button type="button" id="btnClearName" class="smart-clear-btn" onclick="clearSelectedName()" title="مسح الاسم">
+                                    <input type="text" id="inputName" placeholder="ابحث واختر اسماً أو عدة أسماء من الدليل..."
+                                           onfocus="openSmartDropdown()" oninput="onSmartNameInput()" onkeydown="handleSmartKeydown(event)">
+                                    <button type="button" id="btnClearName" class="smart-clear-btn" onclick="clearSelectedName()" title="مسح حقل البحث">
                                         <i class="fa-solid fa-xmark"></i>
                                     </button>
                                     <div id="smartDropdown" class="smart-dropdown">
@@ -2411,7 +2463,10 @@
                                                 <button type="button" class="d-pill" onclick="setDropdownCategory('موظف', this)">الموظفون</button>
                                                 <button type="button" class="d-pill" onclick="setDropdownCategory('طالب', this)">الطلاب</button>
                                             </div>
-                                            <span style="font-size: 0.74rem; color: var(--text-gray);" id="dropdownMatchCount">0 اسم</span>
+                                            <div style="display: flex; align-items: center; gap: 0.45rem;">
+                                                <button type="button" class="d-pill" style="background:#eff6ff; color:#1d4ed8; border-color:#93c5fd;" onclick="addVisibleDropdownPeople()">+ تحديد الكل</button>
+                                                <span style="font-size: 0.74rem; color: var(--text-gray);" id="dropdownMatchCount">0 اسم</span>
+                                            </div>
                                         </div>
                                         <div id="smartDropdownList"></div>
                                     </div>
@@ -2420,6 +2475,7 @@
                                     <i class="fa-solid fa-users-gear"></i> الدليل
                                 </button>
                             </div>
+                            <div id="selectedPeopleChips" class="selected-people-chips"></div>
                         </div>
 
                         <div class="field-box">
@@ -2532,7 +2588,7 @@
                         <div class="field-box">
                             <label for="inputPhone" id="lblInputPhone"><i class="fa-brands fa-whatsapp" style="color: #16a34a;"></i> رقم جوال ولي الأمر / الموظف (لإرسال إشعار واتساب)</label>
                             <div style="display: flex; gap: 0.5rem; align-items: center;">
-                                <input type="text" id="inputPhone" dir="ltr" style="text-align: right;" placeholder="مثال: 05XXXXXXXX (يُجلب تلقائياً من الدليل)">
+                                <input type="text" id="inputPhone" dir="ltr" style="text-align: right;" placeholder="مثال: 05XXXXXXXX (يُجلب تلقائياً لكل شخص من الدليل)">
                                 <button type="button" class="btn btn-whatsapp" onclick="openWhatsAppFromForm()" title="فتح واتساب لإرسال إشعار بالحركة الحالية">
                                     <i class="fa-brands fa-whatsapp"></i> إرسال واتساب
                                 </button>
@@ -2788,7 +2844,10 @@
                             <option value="طالب">الطلاب</option>
                         </select>
                     </div>
-                    <div style="display: flex; gap: 0.45rem;">
+                    <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="pickAllFilteredDirectoryPeople()">
+                            <i class="fa-solid fa-check-double"></i> اختيار الكل للتسجيل
+                        </button>
                         <button type="button" class="btn btn-outline btn-sm" onclick="exportDirectoryToExcel()">
                             <i class="fa-solid fa-file-export"></i> تصدير الدليل Excel
                         </button>
@@ -3026,6 +3085,7 @@
 
     let records = [];
     let directoryPeople = [];
+    let selectedFormPeople = [];
     let activeWorkspaceMode = 'الكل';
     let dropdownCategoryFilter = 'الكل';
     let dropdownHighlightIdx = -1;
@@ -3935,10 +3995,36 @@
         if (event) event.preventDefault();
 
         const editId = document.getElementById('editingId').value;
-        const name = document.getElementById('inputName').value.trim();
-        if (!name) {
-            notifyToast('يرجى إدخال اسم الموظف أو الطالب', 'error');
-            return;
+        const typedName = document.getElementById('inputName').value.trim();
+
+        let targetPeopleList = [];
+        if (editId) {
+            if (!typedName) {
+                notifyToast('يرجى إدخال اسم الموظف أو الطالب', 'error');
+                return;
+            }
+            const meta = resolvePersonMeta(typedName);
+            targetPeopleList = [{
+                name: typedName,
+                role: meta.role,
+                category: meta.category,
+                phone: document.getElementById('inputPhone').value.trim() || meta.phone
+            }];
+        } else {
+            targetPeopleList = [...selectedFormPeople];
+            if (typedName && !targetPeopleList.some(p => p.name === typedName)) {
+                const meta = resolvePersonMeta(typedName);
+                targetPeopleList.push({
+                    name: typedName,
+                    role: meta.role,
+                    category: meta.category,
+                    phone: document.getElementById('inputPhone').value.trim() || meta.phone
+                });
+            }
+            if (targetPeopleList.length === 0) {
+                notifyToast('يرجى اختيار موظف / طالب واحد على الأقل أو كتابة الاسم', 'error');
+                return;
+            }
         }
 
         const type = document.getElementById('inputType').value;
@@ -3946,27 +4032,7 @@
         const hijriDate = toHijriNumeric(gregDate);
         const excuse = document.getElementById('inputExcuse').value;
         const notes = document.getElementById('inputNotes').value.trim();
-        const phoneInput = document.getElementById('inputPhone').value.trim();
-
-        const meta = resolvePersonMeta(name);
-        const finalPhone = phoneInput || meta.phone;
-
-        if (!directoryPeople.some(p => p.name === name)) {
-            directoryPeople.unshift({
-                id: Date.now() + 1,
-                name,
-                role: meta.role,
-                category: meta.category,
-                phone: finalPhone
-            });
-            persistDirectory();
-        } else if (phoneInput) {
-            const dirItem = directoryPeople.find(p => p.name === name);
-            if (dirItem) {
-                dirItem.phone = phoneInput;
-                persistDirectory();
-            }
-        }
+        const manualPhoneInput = document.getElementById('inputPhone').value.trim();
 
         const { hours, minutes, totalMinutes } = recalculateDuration();
 
@@ -3986,47 +4052,136 @@
             actualTimeText = `خروج: ${rawPermOut || '--:--'} | عودة: ${rawPermReturn || settings.officialEnd}`;
         }
 
-        const newRec = {
-            id: editId ? Number(editId) : Date.now(),
-            name,
-            role: meta.role,
-            category: meta.category,
-            phone: finalPhone,
-            type,
-            gregDate,
-            hijriDate,
-            actualTimeText,
-            rawArrival,
-            rawPermOut,
-            rawPermReturn,
-            hours,
-            minutes,
-            totalMinutes,
-            excuse,
-            notes,
-            waSent: false
-        };
-
         if (editId) {
+            const person = targetPeopleList[0];
+            const finalPhone = manualPhoneInput || person.phone || '';
+
+            if (!directoryPeople.some(p => p.name === person.name)) {
+                directoryPeople.unshift({
+                    id: Date.now() + 1,
+                    name: person.name,
+                    role: person.role,
+                    category: person.category,
+                    phone: finalPhone
+                });
+                persistDirectory();
+            } else if (manualPhoneInput) {
+                const dirItem = directoryPeople.find(p => p.name === person.name);
+                if (dirItem) {
+                    dirItem.phone = manualPhoneInput;
+                    persistDirectory();
+                }
+            }
+
             const idx = records.findIndex(r => r.id === Number(editId));
             if (idx !== -1) {
-                newRec.waSent = records[idx].waSent || false;
-                records[idx] = newRec;
+                records[idx] = {
+                    ...records[idx],
+                    name: person.name,
+                    role: person.role,
+                    category: person.category,
+                    phone: finalPhone,
+                    type,
+                    gregDate,
+                    hijriDate,
+                    actualTimeText,
+                    rawArrival,
+                    rawPermOut,
+                    rawPermReturn,
+                    hours,
+                    minutes,
+                    totalMinutes,
+                    excuse,
+                    notes
+                };
             }
             notifyToast('تم تحديث بيانات السجل بنجاح', 'success');
-        } else {
-            records.unshift(newRec);
-            notifyToast('تم تسجيل الحركة بنجاح', 'success');
+            persistRecords();
+            renderRecordsTable();
+            refreshKpis();
+            resetEntryForm();
+            await syncToExcelIfConnected();
+            if (openWaAfter) {
+                openWhatsAppForRecord(Number(editId));
+            }
+            return;
         }
 
+        const createdIds = [];
+        const baseNow = Date.now();
+        let dirChanged = false;
+
+        targetPeopleList.forEach((person, index) => {
+            const meta = resolvePersonMeta(person.name);
+            const finalPhone = (targetPeopleList.length === 1 && manualPhoneInput)
+                ? manualPhoneInput
+                : (person.phone || meta.phone || '');
+
+            if (!directoryPeople.some(p => p.name === person.name)) {
+                directoryPeople.unshift({
+                    id: baseNow + index + 100,
+                    name: person.name,
+                    role: person.role || meta.role,
+                    category: person.category || meta.category,
+                    phone: finalPhone
+                });
+                dirChanged = true;
+            } else if (targetPeopleList.length === 1 && manualPhoneInput) {
+                const dirItem = directoryPeople.find(p => p.name === person.name);
+                if (dirItem) {
+                    dirItem.phone = manualPhoneInput;
+                    dirChanged = true;
+                }
+            }
+
+            const recId = baseNow + index;
+            createdIds.push(recId);
+
+            records.unshift({
+                id: recId,
+                name: person.name,
+                role: person.role || meta.role,
+                category: person.category || meta.category,
+                phone: finalPhone,
+                type,
+                gregDate,
+                hijriDate,
+                actualTimeText,
+                rawArrival,
+                rawPermOut,
+                rawPermReturn,
+                hours,
+                minutes,
+                totalMinutes,
+                excuse,
+                notes,
+                waSent: false
+            });
+        });
+
+        if (dirChanged) persistDirectory();
         persistRecords();
         renderRecordsTable();
         refreshKpis();
         resetEntryForm();
+
+        if (createdIds.length === 1) {
+            notifyToast('تم تسجيل الحركة بنجاح', 'success');
+        } else {
+            notifyToast(`تم تسجيل الحركة لـ (${createdIds.length}) أشخاص دفعة واحدة بنجاح`, 'success');
+        }
+
         await syncToExcelIfConnected();
 
-        if (openWaAfter) {
-            openWhatsAppForRecord(newRec.id);
+        if (openWaAfter && createdIds.length > 0) {
+            if (createdIds.length === 1) {
+                openWhatsAppForRecord(createdIds[0]);
+            } else {
+                selectedBatchIds = new Set(createdIds.slice(0, MAX_BATCH_WHATSAPP));
+                updateBulkCounterUI();
+                renderRecordsTable();
+                openBatchWhatsAppModal();
+            }
         }
     }
 
@@ -4036,11 +4191,13 @@
 
     function resetEntryForm() {
         document.getElementById('editingId').value = '';
+        selectedFormPeople = [];
+        renderSelectedPeopleChips();
         document.getElementById('inputName').value = '';
         document.getElementById('inputPhone').value = '';
         document.getElementById('inputNotes').value = '';
         document.getElementById('btnClearName').style.display = 'none';
-        document.getElementById('btnSaveRecord').innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
+        updateSaveButtonLabel();
         document.getElementById('btnCancelEdit').style.display = 'none';
         selectExcusePill('بدون عذر');
         initializeFormDefaults();
@@ -4051,6 +4208,8 @@
         const rec = records.find(r => r.id === id);
         if (!rec) return;
 
+        selectedFormPeople = [];
+        renderSelectedPeopleChips();
         document.getElementById('editingId').value = rec.id;
         document.getElementById('inputName').value = rec.name;
         document.getElementById('inputPhone').value = rec.phone || '';
@@ -4282,10 +4441,174 @@
 
     function clearSelectedName() {
         document.getElementById('inputName').value = '';
-        document.getElementById('inputPhone').value = '';
         document.getElementById('btnClearName').style.display = 'none';
         document.getElementById('inputName').focus();
         openSmartDropdown();
+    }
+
+    function renderSelectedPeopleChips() {
+        const container = document.getElementById('selectedPeopleChips');
+        if (!container) return;
+
+        if (selectedFormPeople.length === 0) {
+            container.innerHTML = '';
+            updateSaveButtonLabel();
+            return;
+        }
+
+        container.innerHTML = selectedFormPeople.map((p, idx) => `
+            <span class="person-chip-tag">
+                <i class="fa-solid ${p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie'}"></i>
+                <span>${escapeHtml(p.name)}</span>
+                ${p.role && p.role !== '-' ? `<span class="chip-role">(${escapeHtml(p.role)})</span>` : ''}
+                <button type="button" class="chip-remove" onclick="removeSelectedPersonChip(${idx})" title="إزالة">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </span>
+        `).join('') + (selectedFormPeople.length > 1
+            ? `<button type="button" class="d-pill" style="background:#fef2f2; color:#b91c1c; border-color:#fecaca;" onclick="clearAllSelectedFormPeople()">مسح الكل (${selectedFormPeople.length})</button>`
+            : '');
+
+        updateSaveButtonLabel();
+    }
+
+    function updateSaveButtonLabel() {
+        const btn = document.getElementById('btnSaveRecord');
+        const editId = document.getElementById('editingId')?.value;
+        if (!btn || editId) return;
+
+        if (selectedFormPeople.length > 1) {
+            btn.innerHTML = `<i class="fa-solid fa-users-viewfinder"></i> حفظ وتسجيل الحركة لـ (${selectedFormPeople.length}) أشخاص دفعة واحدة`;
+        } else {
+            btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> حفظ وتسجيل الحركة';
+        }
+    }
+
+    function removeSelectedPersonChip(idx) {
+        selectedFormPeople.splice(idx, 1);
+        if (selectedFormPeople.length === 1) {
+            document.getElementById('inputPhone').value = selectedFormPeople[0].phone || '';
+        } else if (selectedFormPeople.length === 0) {
+            document.getElementById('inputPhone').value = '';
+        }
+        renderSelectedPeopleChips();
+        renderSmartDropdownList();
+    }
+
+    function clearAllSelectedFormPeople() {
+        selectedFormPeople = [];
+        document.getElementById('inputPhone').value = '';
+        renderSelectedPeopleChips();
+        renderSmartDropdownList();
+    }
+
+    function addVisibleDropdownPeople() {
+        const query = document.getElementById('inputName').value.trim().toLowerCase();
+        const matches = directoryPeople.filter(p => {
+            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
+            const matchQ = !query || p.name.toLowerCase().includes(query) || (p.role && p.role.toLowerCase().includes(query));
+            return matchCat && matchQ;
+        });
+
+        let added = 0;
+        matches.forEach(p => {
+            if (!selectedFormPeople.some(sp => sp.name === p.name)) {
+                selectedFormPeople.push({
+                    name: p.name,
+                    role: p.role || '-',
+                    category: p.category || 'موظف',
+                    phone: p.phone || ''
+                });
+                added++;
+            }
+        });
+
+        document.getElementById('inputName').value = '';
+        document.getElementById('btnClearName').style.display = 'none';
+        renderSelectedPeopleChips();
+        renderSmartDropdownList();
+        if (added > 0) {
+            notifyToast(`تمت إضافة (${added}) اسم لقائمة التسجيل الجماعي`, 'success');
+        }
+    }
+
+    function renderSmartDropdownList() {
+        const query = document.getElementById('inputName').value.trim().toLowerCase();
+        const listBox = document.getElementById('smartDropdownList');
+        const matches = directoryPeople.filter(p => {
+            const matchCat = dropdownCategoryFilter === 'الكل' || p.category === dropdownCategoryFilter;
+            const matchQ = !query || p.name.toLowerCase().includes(query) || (p.role && p.role.toLowerCase().includes(query));
+            return matchCat && matchQ;
+        });
+
+        document.getElementById('dropdownMatchCount').textContent = `${matches.length} اسم`;
+
+        if (matches.length === 0) {
+            listBox.innerHTML = `<div class="dropdown-empty">لا توجد أسماء مطابقة في الدليل. يمكنك كتابة الاسم مباشرة وسيُحفظ تلقائياً، أو إضافته من زر <strong>"الدليل"</strong>.</div>`;
+            return;
+        }
+
+        listBox.innerHTML = matches.slice(0, 60).map((p, idx) => {
+            const isPicked = selectedFormPeople.some(sp => sp.name === p.name);
+            return `
+            <div class="dropdown-item ${idx === dropdownHighlightIdx ? 'highlighted' : ''} ${isPicked ? 'already-picked' : ''}"
+                 onmousedown="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
+                 ontouchend="event.preventDefault(); selectPersonFromDropdown('${p.id}')"
+                 onclick="selectPersonFromDropdown('${p.id}')">
+                <div class="dropdown-item-main">
+                    <div class="dropdown-avatar ${p.category === 'طالب' ? 'student' : 'staff'}">
+                        <i class="fa-solid ${isPicked ? 'fa-check' : (p.category === 'طالب' ? 'fa-user-graduate' : 'fa-user-tie')}"></i>
+                    </div>
+                    <div>
+                        <div class="dropdown-name">${escapeHtml(p.name)} ${isPicked ? '<span style="color:#16a34a; font-size:0.75rem;">(مختار ✓)</span>' : ''}</div>
+                        ${p.phone ? `<small style="color:#16a34a; font-size:0.74rem;"><i class="fa-brands fa-whatsapp"></i> ${escapeHtml(p.phone)}</small>` : ''}
+                    </div>
+                </div>
+                <span class="dropdown-role-badge">${escapeHtml(p.role || p.category)}</span>
+            </div>
+        `;
+        }).join('');
+    }
+
+    function selectPersonFromDropdown(personId) {
+        const p = directoryPeople.find(item => String(item.id) === String(personId));
+        if (!p) return;
+
+        const editId = document.getElementById('editingId').value;
+        const nameInput = document.getElementById('inputName');
+        const phoneInput = document.getElementById('inputPhone');
+        const clearBtn = document.getElementById('btnClearName');
+
+        if (editId) {
+            nameInput.value = p.name;
+            phoneInput.value = p.phone || '';
+            if (clearBtn) clearBtn.style.display = 'flex';
+            closeSmartDropdown();
+            return;
+        }
+
+        const existingIdx = selectedFormPeople.findIndex(sp => sp.name === p.name);
+        if (existingIdx !== -1) {
+            selectedFormPeople.splice(existingIdx, 1);
+        } else {
+            selectedFormPeople.push({
+                name: p.name,
+                role: p.role || '-',
+                category: p.category || 'موظف',
+                phone: p.phone || ''
+            });
+        }
+
+        if (selectedFormPeople.length === 1) {
+            phoneInput.value = selectedFormPeople[0].phone || '';
+        } else {
+            phoneInput.value = '';
+        }
+
+        nameInput.value = '';
+        if (clearBtn) clearBtn.style.display = 'none';
+        renderSelectedPeopleChips();
+        renderSmartDropdownList();
     }
 
     function renderSmartDropdownList() {
@@ -4566,7 +4889,35 @@
 
     function pickFromDirectoryModal(id) {
         selectPersonFromDropdown(id);
+        renderDirectoryList();
+    }
+
+    function pickAllFilteredDirectoryPeople() {
+        const q = document.getElementById('dirSearchInput').value.trim().toLowerCase();
+        const cat = document.getElementById('dirFilterCat').value;
+        const filtered = directoryPeople.filter(p => {
+            const matchCat = cat === 'الكل' || p.category === cat;
+            const matchQ = !q || p.name.toLowerCase().includes(q) || (p.role && p.role.toLowerCase().includes(q));
+            return matchCat && matchQ;
+        });
+
+        let added = 0;
+        filtered.forEach(p => {
+            if (!selectedFormPeople.some(sp => sp.name === p.name)) {
+                selectedFormPeople.push({
+                    name: p.name,
+                    role: p.role || '-',
+                    category: p.category || 'موظف',
+                    phone: p.phone || ''
+                });
+                added++;
+            }
+        });
+        renderSelectedPeopleChips();
         closeDirectoryModal();
+        if (added > 0) {
+            notifyToast(`تم اختيار (${added}) اسم للتسجيل دفعة واحدة`, 'success');
+        }
     }
 
     function deleteDirectoryPerson(id) {
@@ -4633,7 +4984,12 @@
     }
 
     function openWhatsAppFromForm() {
-        const name = document.getElementById('inputName').value.trim();
+        if (selectedFormPeople.length > 1) {
+            notifyToast('لتسجيل وإرسال واتساب لأكثر من شخص، اضغط زر (حفظ وإرسال واتساب فوراً)', 'info');
+            return;
+        }
+        const singleSelected = selectedFormPeople[0];
+        const name = singleSelected ? singleSelected.name : document.getElementById('inputName').value.trim();
         if (!name) {
             notifyToast('يرجى إدخال الاسم أولاً', 'error');
             return;
@@ -4641,10 +4997,11 @@
         const type = document.getElementById('inputType').value;
         const gregDate = document.getElementById('inputDate').value;
         const { hours, minutes, totalMinutes } = recalculateDuration();
+        const meta = singleSelected || resolvePersonMeta(name);
         const tempRec = {
             name,
-            role: resolvePersonMeta(name).role,
-            category: resolvePersonMeta(name).category,
+            role: meta.role,
+            category: meta.category,
             type,
             gregDate,
             hijriDate: toHijriNumeric(gregDate),
@@ -4658,7 +5015,7 @@
 
         activeWaTargetName = name;
         document.getElementById('waRecipientTitle').value = name;
-        document.getElementById('waPhoneNumber').value = document.getElementById('inputPhone').value.trim();
+        document.getElementById('waPhoneNumber').value = document.getElementById('inputPhone').value.trim() || meta.phone || '';
         document.getElementById('waMessageText').value = buildWhatsAppMessageForRecord(tempRec);
         document.getElementById('whatsappModal').classList.add('open');
     }
