@@ -539,6 +539,82 @@
             box-shadow: 0 4px 14px rgba(37, 99, 235, 0.06);
         }
 
+        /* تمييز خاص وجذاب للخطوة الأولى (اختيار الأسماء) */
+        @keyframes step1BorderGlow {
+            0%, 100% {
+                box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.16), 0 0 0 2px rgba(37, 99, 235, 0.12);
+                border-color: #60a5fa;
+            }
+            50% {
+                box-shadow: 0 10px 28px -3px rgba(37, 99, 235, 0.3), 0 0 0 4px rgba(37, 99, 235, 0.22);
+                border-color: #2563eb;
+            }
+        }
+
+        @keyframes step1BorderGlowGirls {
+            0%, 100% {
+                box-shadow: 0 6px 20px -4px rgba(192, 38, 211, 0.16), 0 0 0 2px rgba(192, 38, 211, 0.12);
+                border-color: #e879f9;
+            }
+            50% {
+                box-shadow: 0 10px 28px -3px rgba(192, 38, 211, 0.3), 0 0 0 4px rgba(192, 38, 211, 0.22);
+                border-color: #c026d3;
+            }
+        }
+
+        @keyframes gentlePointerBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-2px); }
+        }
+
+        .form-step-group.step-highlight-beneficiaries {
+            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 65%, #dbeafe 100%);
+            border: 2px solid #60a5fa;
+            border-right: 6px solid var(--primary-accent);
+            animation: step1BorderGlow 3s infinite ease-in-out;
+            position: relative;
+        }
+
+        html.theme-girls .form-step-group.step-highlight-beneficiaries {
+            background: linear-gradient(135deg, #ffffff 0%, #fdf4ff 65%, #fae8ff 100%);
+            border-color: #e879f9;
+            border-right-color: #c026d3;
+            animation: step1BorderGlowGirls 3s infinite ease-in-out;
+        }
+
+        .step-highlight-beneficiaries .step-num-badge {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+            width: 28px;
+            height: 28px;
+        }
+
+        html.theme-girls .step-highlight-beneficiaries .step-num-badge {
+            background: linear-gradient(135deg, #a21caf 0%, #db2777 100%);
+            box-shadow: 0 3px 10px rgba(192, 38, 211, 0.35);
+        }
+
+        .step-attention-tag {
+            margin-right: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+            padding: 0.2rem 0.68rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 900;
+            animation: gentlePointerBounce 2s infinite ease-in-out;
+        }
+
+        html.theme-girls .step-attention-tag {
+            background: #fae8ff;
+            color: #86198f;
+            border-color: #f0abfc;
+        }
+
         .step-group-title {
             display: flex;
             align-items: center;
@@ -2726,10 +2802,13 @@
 
             <div class="organized-form-layout">
                 <!-- الخطوة 1 -->
-                <div class="form-step-group">
+                <div class="form-step-group step-highlight-beneficiaries">
                     <div class="step-group-title">
                         <span class="step-num-badge">1</span>
                         <span>بيانات المستفيدين والتاريخ (يمكنك اختيار شخص واحد أو عدة أشخاص للتسجيل دفعة واحدة)</span>
+                        <span class="step-attention-tag">
+                            <i class="fa-solid fa-hand-pointer"></i> ابدأ باختيار الأسماء من هنا
+                        </span>
                     </div>
                     <div class="step-grid-2">
                         <div class="field-box">
