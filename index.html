@@ -2649,6 +2649,9 @@
                 <button type="button" class="btn btn-whatsapp btn-sm" onclick="selectNextBatchOfTen()" title="تحديد أول 10 سجلات غير مرسلة تلقائياً">
                     <i class="fa-solid fa-check-double"></i> تحديد 10 تلقائياً
                 </button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btnDeleteSelectedRows" onclick="deleteSelectedRecords()" style="display: none;">
+                    <i class="fa-solid fa-trash-check"></i> مسح المحدد فقط (<span id="selectedDeleteCount">0</span>)
+                </button>
                 <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmClearAll()">
                     <i class="fa-solid fa-trash-can"></i> مسح جميع السجلات
                 </button>
@@ -2667,6 +2670,9 @@
             <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
                 <button type="button" class="btn btn-whatsapp btn-sm" id="btnOpenBatchWa" onclick="openBatchWhatsAppModal()">
                     <i class="fa-solid fa-paper-plane"></i> تجهيز الإرسال الجماعي (0)
+                </button>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btnBarDeleteSelected" onclick="deleteSelectedRecords()" style="display: none;">
+                    <i class="fa-solid fa-trash"></i> مسح المحدد (0)
                 </button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="clearBatchSelection()">
                     <i class="fa-solid fa-xmark"></i> إلغاء التحديد
@@ -4272,6 +4278,25 @@
         await syncToExcelIfConnected();
     }
 
+    async function deleteSelectedRecords() {
+        const count = selectedBatchIds.size;
+        if (count === 0) {
+            notifyToast('يرجى تحديد سجل واحد على الأقل من خانة التحديد في الجدول', 'error');
+            return;
+        }
+        const ok = await showCustomConfirm(`هل أنت متأكد من حذف السجلات المحددة فقط وعددها (${count}) سجل؟`);
+        if (!ok) return;
+
+        records = records.filter(r => !selectedBatchIds.has(r.id));
+        selectedBatchIds.clear();
+        persistRecords();
+        renderRecordsTable();
+        refreshKpis();
+        updateBulkCounterUI();
+        notifyToast(`تم حذف (${count}) سجل محدد بنجاح`, 'success');
+        await syncToExcelIfConnected();
+    }
+
     async function confirmClearAll() {
         if (records.length === 0) return;
         const ok = await showCustomConfirm('سيتم مسح جميع السجلات المسجلة في البرنامج. هل تريد المتابعة؟');
@@ -5061,12 +5086,24 @@
         const count = selectedBatchIds.size;
         const counterEl = document.getElementById('bulkSelectedCounter');
         const btnOpen = document.getElementById('btnOpenBatchWa');
+        const btnDelHeader = document.getElementById('btnDeleteSelectedRows');
+        const spanDelCount = document.getElementById('selectedDeleteCount');
+        const btnDelBar = document.getElementById('btnBarDeleteSelected');
+
         if (counterEl) {
-            counterEl.innerHTML = `<i class="fa-brands fa-whatsapp"></i> المحدد للإرسال الجماعي: <strong>${count}</strong> / ${MAX_BATCH_WHATSAPP} كحد أقصى`;
+            counterEl.innerHTML = `<i class="fa-brands fa-whatsapp"></i> المحدد: <strong>${count}</strong> / ${MAX_BATCH_WHATSAPP} كحد أقصى`;
             counterEl.classList.toggle('limit-reached', count >= MAX_BATCH_WHATSAPP);
         }
         if (btnOpen) {
             btnOpen.innerHTML = `<i class="fa-solid fa-paper-plane"></i> تجهيز الإرسال الجماعي (${count})`;
+        }
+        if (btnDelHeader && spanDelCount) {
+            spanDelCount.textContent = count;
+            btnDelHeader.style.display = count > 0 ? 'inline-flex' : 'none';
+        }
+        if (btnDelBar) {
+            btnDelBar.innerHTML = `<i class="fa-solid fa-trash"></i> مسح المحدد (${count})`;
+            btnDelBar.style.display = count > 0 ? 'inline-flex' : 'none';
         }
     }
 
