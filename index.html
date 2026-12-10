@@ -1654,13 +1654,21 @@
 
         .mgr-signatures-row {
             display: flex;
-            justify-content: space-around;
-            margin-top: 1.5rem;
-            padding-top: 1.25rem;
-            border-top: 2px dashed #cbd5e1;
-            text-align: center;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            margin-top: 0.75rem;
+            padding-top: 0.5rem;
+            border-top: 1.5px dashed #cbd5e1;
             font-weight: 800;
-            font-size: 0.94rem;
+            font-size: 0.85rem;
+        }
+
+        .mgr-sig-inline {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            white-space: nowrap;
         }
 
         @media (max-width: 768px) {
@@ -1678,17 +1686,19 @@
         }
 
         /* =========================================================
-           8. تنسيق الطباعة الرسمية A4 بالعرض (Landscape)
+           8. تنسيق الطباعة الرسمية المرنة (طولي أو عرضي) مع تذييل مضغوط
            ========================================================= */
         @media print {
             @page {
-                size: A4 landscape;
-                margin: 10mm;
+                size: auto;
+                margin: 7mm 8mm;
             }
 
             body {
                 background: #ffffff !important;
                 color: #000000 !important;
+                font-size: 11px !important;
+                line-height: 1.35 !important;
             }
 
             .no-print {
@@ -1698,7 +1708,7 @@
             .app-wrapper {
                 max-width: 100% !important;
                 padding: 0 !important;
-                gap: 6mm !important;
+                gap: 3.5mm !important;
             }
 
             #managerOnlyReportView {
@@ -1710,54 +1720,98 @@
                 border: none !important;
                 box-shadow: none !important;
                 padding: 0 !important;
+                gap: 3.5mm !important;
             }
 
             .mgr-report-title-banner {
                 background: #f1f5f9 !important;
                 color: #000000 !important;
                 border: 1.5px solid #000000 !important;
+                padding: 4px 8px !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
 
+            .mgr-report-title-banner h1 {
+                font-size: 0.98rem !important;
+                margin-bottom: 0 !important;
+            }
+
             .mgr-report-title-banner p {
                 color: #000000 !important;
+                font-size: 0.76rem !important;
             }
 
             .mgr-summary-cards {
                 grid-template-columns: repeat(4, 1fr) !important;
+                gap: 5px !important;
             }
 
             .mgr-stat-box {
                 border: 1px solid #000000 !important;
                 background: #ffffff !important;
+                padding: 4px 6px !important;
+            }
+
+            .mgr-stat-box .num {
+                font-size: 1.15rem !important;
+                margin: 0 !important;
+            }
+
+            .mgr-section-heading {
+                font-size: 0.88rem !important;
+                padding-bottom: 2px !important;
+                margin-bottom: 4px !important;
+            }
+
+            .official-header-card {
+                padding: 6px 10px !important;
+                box-shadow: none !important;
+                border: 1px solid #000000 !important;
+                border-top: 3px solid #000000 !important;
             }
 
             .official-header-grid {
                 grid-template-columns: 1fr auto 1fr !important;
+                gap: 8px !important;
             }
+
+            .header-right-block .ksa-title { font-size: 0.9rem !important; }
+            .header-right-block .moe-title { font-size: 0.85rem !important; }
+            .header-right-block .edu-dept-title,
+            .header-right-block .school-name-title { font-size: 0.78rem !important; }
 
             .logo-upload-zone {
                 border: none !important;
                 background: transparent !important;
-                width: 95px !important;
-                height: 95px !important;
+                width: 64px !important;
+                height: 64px !important;
+                padding: 0 !important;
             }
 
             .header-left-block {
                 align-items: flex-end !important;
+                gap: 2px !important;
+            }
+
+            .system-badge-title {
+                font-size: 0.92rem !important;
             }
 
             .kpi-grid {
                 grid-template-columns: repeat(4, 1fr) !important;
-                gap: 6px !important;
+                gap: 5px !important;
             }
 
             .kpi-card {
                 border: 1px solid #000000 !important;
                 box-shadow: none !important;
-                padding: 6px 10px !important;
-                border-radius: 6px !important;
+                padding: 4px 8px !important;
+                border-radius: 5px !important;
+            }
+
+            .kpi-number {
+                font-size: 1.2rem !important;
             }
 
             .kpi-icon {
@@ -1773,42 +1827,70 @@
             .table-container {
                 border: 1px solid #000000 !important;
                 border-radius: 0 !important;
+                overflow: visible !important;
+            }
+
+            table {
+                font-size: 0.76rem !important;
             }
 
             thead th {
                 background: #e2e8f0 !important;
                 color: #000000 !important;
                 border: 1px solid #000000 !important;
+                padding: 4px 3px !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
 
             tbody td {
                 border: 1px solid #000000 !important;
-                padding: 5px !important;
+                padding: 3px 4px !important;
             }
 
             tr {
                 page-break-inside: avoid;
             }
 
+            /* تذييل التوقيعات المضغوط في سطر واحد لتوفير أقصى مساحة للبيانات */
             .print-signatures-footer {
                 display: flex !important;
-                justify-content: space-around;
-                margin-top: 10mm;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                margin-top: 3mm;
+                padding-top: 2.5mm;
+                border-top: 1px solid #000000;
                 page-break-inside: avoid;
             }
 
             .sig-column {
-                text-align: center;
                 display: flex;
-                flex-direction: column;
-                gap: 4px;
+                flex-direction: row;
+                align-items: center;
+                gap: 5px;
                 font-weight: 800;
+                font-size: 0.78rem;
+                white-space: nowrap;
+            }
+
+            .sig-column .sig-name-inline {
+                color: #000000;
+                text-decoration: underline;
+                text-underline-offset: 3px;
             }
 
             .sig-column .sig-dots {
-                margin-top: 8mm;
+                margin-top: 0 !important;
+                font-weight: 600;
+            }
+
+            .mgr-signatures-row {
+                margin-top: 3mm !important;
+                padding-top: 2.5mm !important;
+                border-top: 1px solid #000000 !important;
+                font-size: 0.78rem !important;
+                page-break-inside: avoid;
             }
         }
 
@@ -2031,17 +2113,17 @@
             </div>
         </div>
 
-        <!-- التوقيعات والاعتماد -->
+        <!-- التوقيعات والاعتماد (مضغوطة في سطر واحد) -->
         <div class="mgr-signatures-row">
-            <div>
-                <div>الموظف المختص بالرصد</div>
-                <div style="margin-top: 0.4rem; color: #1e40af;" id="mgrRecorderSign">........................................</div>
-                <div style="margin-top: 1.5rem; font-size: 0.82rem; color: #64748b;">التوقيع: ..................................</div>
+            <div class="mgr-sig-inline">
+                <span>الموظف المختص بالرصد:</span>
+                <span style="color: #1e40af; text-decoration: underline;" id="mgrRecorderSign">........................</span>
+                <span style="color: #475569;">| التوقيع: ........................</span>
             </div>
-            <div>
-                <div>يعتمد / مدير المدرسة</div>
-                <div style="margin-top: 0.4rem; color: #1e40af;" id="mgrPrincipalSign">........................................</div>
-                <div style="margin-top: 1.5rem; font-size: 0.82rem; color: #64748b;">التوقيع والختم: ...........................</div>
+            <div class="mgr-sig-inline">
+                <span>يعتمد / مدير المدرسة:</span>
+                <span style="color: #1e40af; text-decoration: underline;" id="mgrPrincipalSign">........................</span>
+                <span style="color: #475569;">| التوقيع والختم: ........................</span>
             </div>
         </div>
     </div>
@@ -2499,17 +2581,17 @@
         </div>
     </section>
 
-    <!-- تذييل التوقيعات للطباعة الرسمية -->
+    <!-- تذييل التوقيعات للطباعة الرسمية (مضغوط بسطر واحد لتوفير حيز البيانات) -->
     <footer class="print-signatures-footer">
         <div class="sig-column">
-            <span>الموظف المختص بالرصد</span>
-            <span id="printRecorder">........................................</span>
-            <span class="sig-dots">التوقيع: ..................................</span>
+            <span>الموظف المختص بالرصد:</span>
+            <span class="sig-name-inline" id="printRecorder">........................</span>
+            <span class="sig-dots">| التوقيع: ........................</span>
         </div>
         <div class="sig-column">
-            <span>يعتمد / مدير المدرسة</span>
-            <span id="printPrincipal">........................................</span>
-            <span class="sig-dots">التوقيع والختم: ...........................</span>
+            <span>يعتمد / مدير المدرسة:</span>
+            <span class="sig-name-inline" id="printPrincipal">........................</span>
+            <span class="sig-dots">| التوقيع والختم: ........................</span>
         </div>
     </footer>
 
@@ -3661,10 +3743,10 @@
         document.querySelectorAll('.txt-end').forEach(el => el.textContent = settings.officialEnd);
 
         const recPrint = document.getElementById('printRecorder');
-        if (recPrint) recPrint.textContent = settings.recorderName || '........................................';
+        if (recPrint) recPrint.textContent = settings.recorderName || '........................';
 
         const priPrint = document.getElementById('printPrincipal');
-        if (priPrint) priPrint.textContent = settings.principalName || '........................................';
+        if (priPrint) priPrint.textContent = settings.principalName || '........................';
 
         const dirBadge = document.getElementById('hdrDirCount');
         if (dirBadge) dirBadge.textContent = directoryPeople.length;
