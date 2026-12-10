@@ -1558,18 +1558,151 @@
         /* =========================================================
            شريط التبديل البارز بين (كلاهما / الموظفين / الطلاب)
            ========================================================= */
+        @keyframes pulseGlowBlue {
+            0%, 100% { box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.22), 0 0 0 2px rgba(37, 99, 235, 0.14); }
+            50% { box-shadow: 0 12px 32px -2px rgba(37, 99, 235, 0.36), 0 0 0 4px rgba(37, 99, 235, 0.22); }
+        }
+
+        @keyframes pulseGlowTeal {
+            0%, 100% { box-shadow: 0 8px 24px -4px rgba(15, 118, 110, 0.22), 0 0 0 2px rgba(13, 148, 136, 0.15); }
+            50% { box-shadow: 0 12px 32px -2px rgba(15, 118, 110, 0.36), 0 0 0 4px rgba(13, 148, 136, 0.24); }
+        }
+
+        @keyframes pulseGlowNavy {
+            0%, 100% { box-shadow: 0 8px 24px -4px rgba(15, 41, 66, 0.18), 0 0 0 2px rgba(59, 130, 246, 0.16); }
+            50% { box-shadow: 0 12px 32px -2px rgba(37, 99, 235, 0.28), 0 0 0 4px rgba(59, 130, 246, 0.24); }
+        }
+
         .workspace-mode-bar {
-            background: #ffffff;
-            border-radius: var(--radius-lg);
-            border: 1.5px solid #cbd5e1;
-            border-right: 6px solid var(--primary-accent);
-            box-shadow: var(--shadow-md);
-            padding: 0.85rem 1.25rem;
+            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #dbeafe 100%);
+            border-radius: 18px;
+            border: 2px solid #93c5fd;
+            border-right: 7px solid var(--primary-accent);
+            padding: 1.05rem 1.4rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 1rem;
+            gap: 1.1rem;
+            position: relative;
+            transition: all 0.3s ease;
+            animation: pulseGlowNavy 3.2s infinite ease-in-out;
+        }
+
+        .workspace-mode-bar.mode-staff {
+            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 50%, #dbeafe 100%);
+            border-color: #60a5fa;
+            border-right-color: #1d4ed8;
+            animation: pulseGlowBlue 3s infinite ease-in-out;
+        }
+
+        .workspace-mode-bar.mode-student {
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdfa 50%, #ccfbf1 100%);
+            border-color: #5eead4;
+            border-right-color: #0f766e;
+            animation: pulseGlowTeal 3s infinite ease-in-out;
+        }
+
+        .workspace-mode-info {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .workspace-mode-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .ws-live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.75rem;
+            font-weight: 900;
+            padding: 0.16rem 0.65rem;
+            border-radius: 999px;
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+            margin-bottom: 0.22rem;
+        }
+
+        .ws-live-badge .glow-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #2563eb;
+            box-shadow: 0 0 8px #2563eb;
+        }
+
+        .workspace-mode-switcher {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            background: rgba(255, 255, 255, 0.92);
+            padding: 0.42rem;
+            border-radius: 15px;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.06);
+            gap: 0.4rem;
+            min-width: 410px;
+        }
+
+        .ws-mode-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-gray);
+            padding: 0.62rem 1rem;
+            border-radius: 11px;
+            font-size: 0.94rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.48rem;
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+        }
+
+        .ws-mode-btn:hover {
+            color: var(--text-dark);
+            background: #f1f5f9;
+        }
+
+        .ws-mode-btn.active[data-mode="الكل"] {
+            background: linear-gradient(135deg, #0f2942 0%, #1e3a8a 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 15px rgba(15, 41, 66, 0.34), 0 0 12px rgba(37, 99, 235, 0.25);
+        }
+
+        .ws-mode-btn.active[data-mode="موظف"] {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.38), 0 0 14px rgba(59, 130, 246, 0.32);
+        }
+
+        .ws-mode-btn.active[data-mode="طالب"] {
+            background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 15px rgba(15, 118, 110, 0.38), 0 0 14px rgba(20, 184, 166, 0.32);
+        }
+
+        .ws-count-pill {
+            background: rgba(255, 255, 255, 0.24);
+            padding: 0.1rem 0.52rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
         }
 
         .workspace-mode-info {
@@ -2345,10 +2478,14 @@
                 <i class="fa-solid fa-users"></i>
             </div>
             <div>
-                <div style="font-size: 1.02rem; font-weight: 900; color: var(--primary);" id="wsModeHeading">
+                <span class="ws-live-badge" id="wsLiveBadge">
+                    <span class="glow-dot" id="wsGlowDot"></span>
+                    <span>وضع العرض والرصد النشط</span>
+                </span>
+                <div style="font-size: 1.08rem; font-weight: 900; color: var(--primary);" id="wsModeHeading">
                     نطاق المتابعة النشط: كلاهما (الموظفون والطلاب)
                 </div>
-                <p style="font-size: 0.82rem; color: var(--text-gray);" id="wsModeSubtext">
+                <p style="font-size: 0.83rem; color: var(--text-gray);" id="wsModeSubtext">
                     النظام يعرض ويرصد جميع حركات الموظفين والطلاب معاً — اختر فئة محددة لتخصيص الواجهة بالكامل.
                 </p>
             </div>
@@ -3202,6 +3339,8 @@
 
         const modeBar = document.getElementById('workspaceModeBar');
         const modeIcon = document.getElementById('wsModeIcon');
+        const liveBadge = document.getElementById('wsLiveBadge');
+        const glowDot = document.getElementById('wsGlowDot');
         const modeHeading = document.getElementById('wsModeHeading');
         const modeSubtext = document.getElementById('wsModeSubtext');
         const hdrSystemTitle = document.getElementById('hdrSystemMainTitle');
@@ -3213,11 +3352,22 @@
         const filterCatSelect = document.getElementById('filterCategory');
 
         if (mode === 'موظف') {
-            if (modeBar) modeBar.style.borderRightColor = '#2563eb';
+            if (modeBar) {
+                modeBar.classList.remove('mode-student');
+                modeBar.classList.add('mode-staff');
+            }
             if (modeIcon) {
-                modeIcon.style.background = '#dbeafe';
-                modeIcon.style.color = '#1d4ed8';
+                modeIcon.style.background = 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)';
+                modeIcon.style.color = '#ffffff';
+                modeIcon.style.boxShadow = '0 6px 16px rgba(37, 99, 235, 0.35)';
                 modeIcon.innerHTML = '<i class="fa-solid fa-user-tie"></i>';
+            }
+            if (liveBadge && glowDot) {
+                liveBadge.style.background = '#dbeafe';
+                liveBadge.style.color = '#1e40af';
+                liveBadge.style.borderColor = '#93c5fd';
+                glowDot.style.background = '#2563eb';
+                glowDot.style.boxShadow = '0 0 8px #2563eb';
             }
             if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: الموظفون فقط (معلمون وإداريون)';
             if (modeSubtext) modeSubtext.textContent = 'البرنامج مخصص الآن لرصد وإحصاء وتقارير الموظفين فقط.';
@@ -3229,11 +3379,22 @@
             if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي للموظفين';
             dropdownCategoryFilter = 'موظف';
         } else if (mode === 'طالب') {
-            if (modeBar) modeBar.style.borderRightColor = '#0f766e';
+            if (modeBar) {
+                modeBar.classList.remove('mode-staff');
+                modeBar.classList.add('mode-student');
+            }
             if (modeIcon) {
-                modeIcon.style.background = '#ccfbf1';
-                modeIcon.style.color = '#0f766e';
+                modeIcon.style.background = 'linear-gradient(135deg, #0f766e 0%, #0d9488 100%)';
+                modeIcon.style.color = '#ffffff';
+                modeIcon.style.boxShadow = '0 6px 16px rgba(15, 118, 110, 0.35)';
                 modeIcon.innerHTML = '<i class="fa-solid fa-user-graduate"></i>';
+            }
+            if (liveBadge && glowDot) {
+                liveBadge.style.background = '#ccfbf1';
+                liveBadge.style.color = '#0f766e';
+                liveBadge.style.borderColor = '#5eead4';
+                glowDot.style.background = '#0d9488';
+                glowDot.style.boxShadow = '0 0 8px #0d9488';
             }
             if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: الطلاب فقط';
             if (modeSubtext) modeSubtext.textContent = 'البرنامج مخصص الآن لرصد وإحصاء وتقارير الطلاب ومراسلة أولياء الأمور فقط.';
@@ -3245,11 +3406,21 @@
             if (tableSectionTitle) tableSectionTitle.textContent = 'سجل المتابعة التفصيلي للطلاب';
             dropdownCategoryFilter = 'طالب';
         } else {
-            if (modeBar) modeBar.style.borderRightColor = '#2563eb';
+            if (modeBar) {
+                modeBar.classList.remove('mode-staff', 'mode-student');
+            }
             if (modeIcon) {
-                modeIcon.style.background = '#eff6ff';
-                modeIcon.style.color = '#2563eb';
+                modeIcon.style.background = 'linear-gradient(135deg, #0f2942 0%, #2563eb 100%)';
+                modeIcon.style.color = '#ffffff';
+                modeIcon.style.boxShadow = '0 6px 16px rgba(37, 99, 235, 0.3)';
                 modeIcon.innerHTML = '<i class="fa-solid fa-users"></i>';
+            }
+            if (liveBadge && glowDot) {
+                liveBadge.style.background = '#dbeafe';
+                liveBadge.style.color = '#1e40af';
+                liveBadge.style.borderColor = '#93c5fd';
+                glowDot.style.background = '#2563eb';
+                glowDot.style.boxShadow = '0 0 8px #2563eb';
             }
             if (modeHeading) modeHeading.textContent = 'نطاق المتابعة النشط: كلاهما (الموظفون والطلاب)';
             if (modeSubtext) modeSubtext.textContent = 'النظام يعرض ويرصد جميع حركات الموظفين والطلاب معاً — اختر فئة محددة لتخصيص الواجهة بالكامل.';
