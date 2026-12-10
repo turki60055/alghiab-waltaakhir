@@ -2644,7 +2644,12 @@
     <!-- 5. شريط الفلترة وجدول السجلات -->
     <section class="section-card">
         <div class="section-header no-print">
-            <h2 class="section-title"><i class="fa-solid fa-table-list"></i> <span id="tableSectionTitle">سجل المتابعة التفصيلي</span> (<span id="rowsCountBadge">0</span>)</h2>
+            <h2 class="section-title">
+                <i class="fa-solid fa-table-list"></i>
+                <span id="tableSectionTitle">سجل المتابعة التفصيلي</span>
+                (<span id="rowsCountBadge">0</span>)
+                <span id="activeTableCategoryBadge" class="meta-chip" style="font-size: 0.8rem; background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;">الفئة: الكل (موظفين وطلاب)</span>
+            </h2>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" id="tableHeaderActionBtns">
                 <button type="button" class="btn btn-whatsapp btn-sm" onclick="selectNextBatchOfTen()" title="تحديد أول 10 سجلات غير مرسلة تلقائياً">
                     <i class="fa-solid fa-check-double"></i> تحديد 10 تلقائياً
@@ -2695,7 +2700,7 @@
             </div>
             <div class="field-box">
                 <label><i class="fa-solid fa-users"></i> الفئة (موظفين / طلاب)</label>
-                <select id="filterCategory" onchange="renderRecordsTable()">
+                <select id="filterCategory" onchange="onTableCategoryFilterChange()">
                     <option value="الكل">الكل (موظفين وطلاب)</option>
                     <option value="موظف">الموظفون فقط</option>
                     <option value="طالب">الطلاب فقط</option>
@@ -3268,6 +3273,7 @@
         if (filterCatSelect) {
             filterCatSelect.value = mode;
         }
+        updateTableFilterVisualState(mode);
 
         selectedBatchIds.clear();
         updateBulkCounterUI();
@@ -3276,7 +3282,57 @@
 
         if (!isInitial) {
             const labelMap = { 'الكل': 'كلاهما (الموظفون والطلاب)', 'موظف': 'الموظفين فقط', 'طالب': 'الطلاب فقط' };
-            notifyToast(`تم تخصيص البرنامج لـ: ${labelMap[mode]}`, 'success');
+            notifyToast(`تم تخصيص البرنامج وفلترة الجدول لـ: ${labelMap[mode]}`, 'success');
+        }
+    }
+
+    function updateTableFilterVisualState(mode) {
+        const filterCatSelect = document.getElementById('filterCategory');
+        const catBadge = document.getElementById('activeTableCategoryBadge');
+        if (filterCatSelect) {
+            if (mode === 'موظف') {
+                filterCatSelect.style.borderColor = '#2563eb';
+                filterCatSelect.style.backgroundColor = '#eff6ff';
+                filterCatSelect.style.color = '#1e40af';
+            } else if (mode === 'طالب') {
+                filterCatSelect.style.borderColor = '#0f766e';
+                filterCatSelect.style.backgroundColor = '#f0fdfa';
+                filterCatSelect.style.color = '#0f766e';
+            } else {
+                filterCatSelect.style.borderColor = 'var(--border)';
+                filterCatSelect.style.backgroundColor = '#ffffff';
+                filterCatSelect.style.color = 'var(--text-dark)';
+            }
+        }
+        if (catBadge) {
+            if (mode === 'موظف') {
+                catBadge.innerHTML = '<i class="fa-solid fa-user-tie"></i> الموظفون فقط';
+                catBadge.style.background = '#dbeafe';
+                catBadge.style.color = '#1e40af';
+                catBadge.style.borderColor = '#93c5fd';
+            } else if (mode === 'طالب') {
+                catBadge.innerHTML = '<i class="fa-solid fa-user-graduate"></i> الطلاب فقط';
+                catBadge.style.background = '#ccfbf1';
+                catBadge.style.color = '#0f766e';
+                catBadge.style.borderColor = '#5eead4';
+            } else {
+                catBadge.innerHTML = '<i class="fa-solid fa-layer-group"></i> الكل (موظفين وطلاب)';
+                catBadge.style.background = '#f1f5f9';
+                catBadge.style.color = '#334155';
+                catBadge.style.borderColor = '#cbd5e1';
+            }
+        }
+    }
+
+    function onTableCategoryFilterChange() {
+        const filterCatSelect = document.getElementById('filterCategory');
+        if (!filterCatSelect) return;
+        const chosenMode = filterCatSelect.value;
+        if (chosenMode !== activeWorkspaceMode) {
+            setWorkspaceMode(chosenMode, false);
+        } else {
+            updateTableFilterVisualState(chosenMode);
+            renderRecordsTable();
         }
     }
 
@@ -4424,6 +4480,7 @@
         document.getElementById('filterSearch').value = '';
         if (document.getElementById('filterCategory')) {
             document.getElementById('filterCategory').value = activeWorkspaceMode;
+            updateTableFilterVisualState(activeWorkspaceMode);
         }
         document.getElementById('filterType').value = 'الكل';
         document.getElementById('filterFrom').value = '';
