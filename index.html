@@ -2900,10 +2900,10 @@
                         </div>
 
                         <div class="full-day-info-box field-span-2" id="groupFullDayNote" style="display: none;">
-                            <i class="fa-solid fa-calendar-xmark" style="font-size: 1.35rem;"></i>
+                            <i class="fa-solid fa-calendar-xmark" id="fullDayIcon" style="font-size: 1.35rem;"></i>
                             <div>
-                                <div>غياب يوم دراسي / عملي كامل</div>
-                                <small style="font-weight: 700; opacity: 0.9;">يُحتسب تلقائياً بكامل ساعات النصاب اليومي المعتمد.</small>
+                                <div id="fullDayTitleText">غياب يوم دراسي / عملي كامل</div>
+                                <small id="fullDaySubText" style="font-weight: 700; opacity: 0.9;">يُحتسب تلقائياً بكامل ساعات النصاب اليومي المعتمد.</small>
                             </div>
                         </div>
 
@@ -4529,6 +4529,7 @@
         document.querySelectorAll('#excuseChoicePills .excuse-pill-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.excuse === excuseVal);
         });
+        recalculateDuration();
     }
 
     function parseTimeToMins(tStr) {
@@ -4539,12 +4540,54 @@
 
     function recalculateDuration() {
         const typeVal = document.getElementById('inputType').value;
+        const excuseVal = document.getElementById('inputExcuse').value;
         const startMins = parseTimeToMins(settings.officialStart) ?? 420;
         const endMins = parseTimeToMins(settings.officialEnd) ?? 810;
         const dailyQuotaMins = Math.round((Number(settings.dailyWorkHours) || 7) * 60);
 
+        const isExcused = (excuseVal === 'بعذر مقبول' || excuseVal === 'عذر طبي' || excuseVal === 'مهمة رسمية');
+
+        // تحديث نص وبطاقة تنبيه الغياب الكامل بحسب حالة العذر المختارة
+        const fullDayBox = document.getElementById('groupFullDayNote');
+        const fullDayIcon = document.getElementById('fullDayIcon');
+        const fullDayTitle = document.getElementById('fullDayTitleText');
+        const fullDaySub = document.getElementById('fullDaySubText');
+        const durLbl = document.getElementById('durationLabel');
+
+        if (typeVal === 'غياب' && fullDayBox && fullDayTitle && fullDaySub && fullDayIcon) {
+            if (isExcused) {
+                fullDayBox.style.background = '#f0fdf4';
+                fullDayBox.style.borderColor = '#86efac';
+                fullDayBox.style.color = '#166534';
+                fullDayIcon.className = 'fa-solid fa-file-shield';
+                fullDayTitle.textContent = `غياب يوم كامل (${excuseVal}) — معفى من احتساب الساعات`;
+                fullDaySub.textContent = 'لا تُحتسب أي ساعات أو دقائق غياب محسومة لوجود عذر مقبول/طبي.';
+            } else {
+                fullDayBox.style.background = '#fef2f2';
+                fullDayBox.style.borderColor = '#fca5a5';
+                fullDayBox.style.color = '#991b1b';
+                fullDayIcon.className = 'fa-solid fa-calendar-xmark';
+                fullDayTitle.textContent = 'غياب يوم دراسي / عملي كامل (بدون عذر)';
+                fullDaySub.textContent = 'يُحتسب تلقائياً بكامل ساعات النصاب اليومي المعتمد.';
+            }
+        }
+
+        if (durLbl) {
+            if (isExcused) {
+                durLbl.textContent = `المدة المحسومة (0 لوجود ${excuseVal})`;
+            } else if (typeVal === 'تأخير') {
+                durLbl.textContent = 'مدة التأخير المحتسبة تلقائياً';
+            } else if (typeVal === 'غياب') {
+                durLbl.textContent = 'ساعات ودقائق الغياب (نصاب اليوم الكامل تلقائياً)';
+            } else if (typeVal === 'استئذان') {
+                durLbl.textContent = 'مدة الاستئذان المحتسبة تلقائياً';
+            }
+        }
+
         let totalMins = 0;
-        if (typeVal === 'تأخير') {
+        if (isExcused) {
+            totalMins = 0;
+        } else if (typeVal === 'تأخير') {
             const arrMins = parseTimeToMins(document.getElementById('inputArrivalTime').value);
             if (arrMins !== null && arrMins > startMins) {
                 totalMins = arrMins - startMins;
