@@ -128,7 +128,7 @@
             width: 100%;
         }
 
-        /* العمود الأوسط: الشعار التفاعلي */
+        /* العمود الأوسط: الشعار الثابت */
         .header-center-logo {
             display: flex;
             flex-direction: column;
@@ -142,28 +142,15 @@
             width: 112px;
             height: 112px;
             border-radius: 16px;
-            background: #f8fafc;
-            border: 2px dashed #94a3b8;
+            background: transparent;
+            border: 2px solid transparent;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            cursor: pointer;
             position: relative;
             overflow: hidden;
-            transition: all 0.25s ease;
-            padding: 6px;
-        }
-
-        .logo-upload-zone.has-logo {
-            background: transparent;
-            border: 2px solid transparent;
-        }
-
-        .logo-upload-zone:hover {
-            border-color: var(--primary-accent);
-            background: var(--primary-soft);
-            transform: translateY(-2px);
+            padding: 4px;
         }
 
         .logo-upload-zone img {
@@ -171,41 +158,6 @@
             max-height: 100%;
             object-fit: contain;
             display: block;
-        }
-
-        .logo-placeholder-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            color: var(--text-gray);
-            font-size: 0.78rem;
-            font-weight: 700;
-        }
-
-        .logo-placeholder-content i {
-            font-size: 1.75rem;
-            color: var(--primary-accent);
-        }
-
-        .logo-hover-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(15, 41, 66, 0.78);
-            color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            opacity: 0;
-            transition: opacity 0.2s ease;
-        }
-
-        .logo-upload-zone:hover .logo-hover-overlay {
-            opacity: 1;
         }
 
         /* العمود الأيسر: عنوان البرنامج، التاريخ، والأزرار السريعة */
@@ -482,6 +434,7 @@
         input[type="text"],
         input[type="date"],
         input[type="time"],
+        input[type="number"],
         select {
             width: 100%;
             height: 44px;
@@ -1500,7 +1453,6 @@
             padding: 1.5rem 1rem 3rem;
         }
 
-        /* إجبار إخفاء واجهة البرنامج الكاملة وإظهار التقرير فقط على الجوال والكمبيوتر عند وجود رابط التقرير */
         html.is-report-mode #mainAppWrapper,
         html.is-report-mode .modal-backdrop,
         html.is-report-mode .toast-stack {
@@ -1690,11 +1642,6 @@
                 background: transparent !important;
                 width: 95px !important;
                 height: 95px !important;
-            }
-
-            .logo-upload-zone:not(.has-logo),
-            .logo-hover-overlay {
-                display: none !important;
             }
 
             .header-left-block {
@@ -1902,29 +1849,10 @@
                 <div class="edu-dept-title" id="mgrEduDept">الإدارة العامة للتعليم</div>
                 <div class="school-name-title" id="mgrSchoolName">المدرسة</div>
             </div>
-            <!-- الوسط: الشعار الرسمي (يعرض شعار المدرسة المضاف أو الشعار الافتراضي) -->
+            <!-- الوسط: الشعار الرسمي الثابت -->
             <div class="header-center-logo">
-                <div style="width: 84px; height: 84px; display: flex; align-items: center; justify-content: center;">
-                    <img id="mgrLogoImage" src="" alt="شعار المدرسة" style="max-width: 82px; max-height: 82px; object-fit: contain; display: none;">
-                    <svg id="mgrDefaultCrest" viewBox="0 0 120 120" width="82" height="82" xmlns="http://www.w3.org/2000/svg" aria-label="الشعار الرسمي">
-                        <defs>
-                            <linearGradient id="mgrCrestGrad" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0%" stop-color="#0f2942"/>
-                                <stop offset="100%" stop-color="#0f766e"/>
-                            </linearGradient>
-                        </defs>
-                        <circle cx="60" cy="60" r="55" fill="#f0fdfa" stroke="url(#mgrCrestGrad)" stroke-width="4"/>
-                        <circle cx="60" cy="60" r="47" fill="none" stroke="#99f6e4" stroke-width="1.5" stroke-dasharray="4 3"/>
-                        <!-- كتاب مفتوح -->
-                        <path d="M32 76 Q46 70 60 77 Q74 70 88 76 L88 50 Q74 44 60 51 Q46 44 32 50 Z" fill="#ffffff" stroke="#0f2942" stroke-width="2.5" stroke-linejoin="round"/>
-                        <line x1="60" y1="51" x2="60" y2="77" stroke="#0f766e" stroke-width="2.5"/>
-                        <!-- نخلة وشعار تعليمي علوي -->
-                        <path d="M60 44 L60 27" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
-                        <path d="M60 29 C50 22 41 25 38 31 C45 29 53 29 60 32 C67 29 75 29 82 31 C79 25 70 22 60 29 Z" fill="#0f766e"/>
-                        <path d="M60 26 C53 18 45 19 43 24 C49 23 55 24 60 27 C65 24 71 23 77 24 C75 19 67 18 60 26 Z" fill="#0f2942"/>
-                        <!-- قاعدة الشعار -->
-                        <rect x="42" y="84" width="36" height="6" rx="3" fill="#0f2942"/>
-                    </svg>
+                <div style="width: 92px; height: 92px; display: flex; align-items: center; justify-content: center;">
+                    <img id="mgrLogoImage" src="https://imgg.io/images/2026/10/08/3a569384448cf40c2b220b57f6fb5653.png" alt="شعار وزارة التعليم" style="max-width: 90px; max-height: 90px; object-fit: contain; display: block;">
                 </div>
             </div>
             <div class="header-left-block">
@@ -2049,33 +1977,10 @@
                 <div class="school-name-title" id="hdrSchoolName">اسم المدرسة (اضغط الإعدادات للتخصيص)</div>
             </div>
 
-            <!-- الوسط: مكان الشعار الرسمي الثابت مع زر الإضافة والتغيير المباشر -->
+            <!-- الوسط: مكان الشعار الرسمي الثابت -->
             <div class="header-center-logo">
-                <input type="file" id="quickLogoInput" accept="image/*" onchange="handleLogoFile(event)" hidden>
-                <div id="logoDropZone" class="logo-upload-zone has-logo" onclick="document.getElementById('quickLogoInput').click()" title="اضغط لتغيير الشعار بشعار المدرسة الخاص">
-                    <img id="headerLogoImage" src="" alt="الشعار" style="display: none;">
-                    <div id="logoPlaceholder" class="logo-placeholder-content">
-                        <svg viewBox="0 0 120 120" width="84" height="84" xmlns="http://www.w3.org/2000/svg" aria-label="الشعار الرسمي">
-                            <defs>
-                                <linearGradient id="mainCrestGrad" x1="0" y1="0" x2="1" y2="1">
-                                    <stop offset="0%" stop-color="#0f2942"/>
-                                    <stop offset="100%" stop-color="#0f766e"/>
-                                </linearGradient>
-                            </defs>
-                            <circle cx="60" cy="60" r="55" fill="#f0fdfa" stroke="url(#mainCrestGrad)" stroke-width="4"/>
-                            <circle cx="60" cy="60" r="47" fill="none" stroke="#99f6e4" stroke-width="1.5" stroke-dasharray="4 3"/>
-                            <path d="M32 76 Q46 70 60 77 Q74 70 88 76 L88 50 Q74 44 60 51 Q46 44 32 50 Z" fill="#ffffff" stroke="#0f2942" stroke-width="2.5" stroke-linejoin="round"/>
-                            <line x1="60" y1="51" x2="60" y2="77" stroke="#0f766e" stroke-width="2.5"/>
-                            <path d="M60 44 L60 27" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
-                            <path d="M60 29 C50 22 41 25 38 31 C45 29 53 29 60 32 C67 29 75 29 82 31 C79 25 70 22 60 29 Z" fill="#0f766e"/>
-                            <path d="M60 26 C53 18 45 19 43 24 C49 23 55 24 60 27 C65 24 71 23 77 24 C75 19 67 18 60 26 Z" fill="#0f2942"/>
-                            <rect x="42" y="84" width="36" height="6" rx="3" fill="#0f2942"/>
-                        </svg>
-                    </div>
-                    <div class="logo-hover-overlay no-print">
-                        <i class="fa-solid fa-camera"></i>
-                        <span>تغيير الشعار</span>
-                    </div>
+                <div id="logoDropZone" class="logo-upload-zone">
+                    <img id="headerLogoImage" src="https://imgg.io/images/2026/10/08/3a569384448cf40c2b220b57f6fb5653.png" alt="شعار وزارة التعليم">
                 </div>
             </div>
 
@@ -2711,9 +2616,6 @@
             </div>
         </div>
         <div class="modal-bottom">
-            <button type="button" class="btn btn-danger-soft" id="btnRemoveLogo" onclick="clearSchoolLogo()" style="display: none; margin-left: auto;">
-                <i class="fa-solid fa-trash"></i> إزالة الشعار
-            </button>
             <button type="button" class="btn btn-primary" onclick="saveSettingsModal()">
                 <i class="fa-solid fa-floppy-disk"></i> حفظ الإعدادات
             </button>
@@ -2799,6 +2701,7 @@
 <div id="toastStack" class="toast-stack no-print"></div>
 
 <script>
+    const FIXED_LOGO_URL = 'https://imgg.io/images/2026/10/08/3a569384448cf40c2b220b57f6fb5653.png';
     const RECORDS_KEY = 'school_attendance_records_v2';
     const SETTINGS_KEY = 'school_attendance_settings_v2';
     const DIRECTORY_KEY = 'school_attendance_directory_v1';
@@ -2814,8 +2717,7 @@
         eduDept: 'الإدارة العامة للتعليم',
         schoolName: '',
         recorderName: '',
-        principalName: '',
-        logoDataUrl: ''
+        principalName: ''
     };
 
     let excelFileHandle = null;
@@ -2899,8 +2801,7 @@
                     principalName: sArr[3] || '',
                     officialStart: sArr[4] || '07:00',
                     officialEnd: sArr[5] || '13:30',
-                    dailyWorkHours: Number(sArr[6]) || 7,
-                    logoDataUrl: sArr[7] || ''
+                    dailyWorkHours: Number(sArr[6]) || 7
                 },
                 records: mappedRecords
             };
@@ -2928,15 +2829,7 @@
         document.getElementById('mgrPrincipalSign').textContent = settings.principalName || '........................................';
 
         const mgrLogoImg = document.getElementById('mgrLogoImage');
-        const mgrDefCrest = document.getElementById('mgrDefaultCrest');
-        if (settings.logoDataUrl && mgrLogoImg) {
-            mgrLogoImg.src = settings.logoDataUrl;
-            mgrLogoImg.style.display = 'block';
-            if (mgrDefCrest) mgrDefCrest.style.display = 'none';
-        } else {
-            if (mgrLogoImg) mgrLogoImg.style.display = 'none';
-            if (mgrDefCrest) mgrDefCrest.style.display = 'block';
-        }
+        if (mgrLogoImg) mgrLogoImg.src = FIXED_LOGO_URL;
 
         const totalCount = records.length;
         const delays = records.filter(r => r.type === 'تأخير');
@@ -3089,8 +2982,7 @@
                             principalName: payload.settings.principalName || settings.principalName,
                             officialStart: payload.settings.officialStart || settings.officialStart,
                             officialEnd: payload.settings.officialEnd || settings.officialEnd,
-                            dailyWorkHours: payload.settings.dailyWorkHours || settings.dailyWorkHours,
-                            logoDataUrl: payload.settings.logoDataUrl || settings.logoDataUrl
+                            dailyWorkHours: payload.settings.dailyWorkHours || settings.dailyWorkHours
                         };
                     }
                     return true;
@@ -3140,8 +3032,9 @@
     }
 
     let autoShortenSeq = 0;
+    const shortUrlCache = new Map();
 
-    function buildPayloadEncodedToken(includeLogo = true) {
+    function buildPayloadEncodedToken() {
         const scope = document.getElementById('shareScopeSelect').value;
         const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
 
@@ -3170,8 +3063,7 @@
                 settings.principalName || '',
                 settings.officialStart || '07:00',
                 settings.officialEnd || '13:30',
-                Number(settings.dailyWorkHours) || 7,
-                includeLogo ? (settings.logoDataUrl || '') : ''
+                Number(settings.dailyWorkHours) || 7
             ],
             r: compactRecords
         };
@@ -3191,16 +3083,10 @@
 
     function generateManagerShareLink() {
         const baseUrl = window.location.href.split('#')[0].split('?')[0];
-        const withLogo = buildPayloadEncodedToken(true);
-        let shareUrl = `${baseUrl}#r=${withLogo.token}`;
+        const encoded = buildPayloadEncodedToken();
+        const shareUrl = `${baseUrl}#r=${encoded.token}`;
 
-        /* إذا تجاوز طول الرابط 1950 حرفاً بسبب الشعار، نولّد نسخة مضغوطة بدون الشعار لضمان عمل تقصير الرابط وظهور كافة البيانات */
-        if (shareUrl.length > 1950 && settings.logoDataUrl) {
-            const withoutLogo = buildPayloadEncodedToken(false);
-            shareUrl = `${baseUrl}#r=${withoutLogo.token}`;
-        }
-
-        document.getElementById('shareRecordsSummaryText').textContent = `${withLogo.count} سجل`;
+        document.getElementById('shareRecordsSummaryText').textContent = `${encoded.count} سجل`;
         document.getElementById('generatedManagerLinkBox').textContent = shareUrl;
         document.getElementById('hiddenShareLinkInput').value = shareUrl;
 
@@ -3212,29 +3098,53 @@
         return shareUrl;
     }
 
+    /* تقصير فوري متوازٍ (سباق أسرع خادم مجاني) مع الحفاظ على كامل البيانات المشفرة */
     async function fetchShortenedUrlWithFallbacks(longUrl) {
-        const endpoints = [
-            `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`,
-            `https://api.allorigins.win/raw?url=${encodeURIComponent('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(longUrl))}`,
-            `https://api.allorigins.win/raw?url=${encodeURIComponent('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl))}`,
-            `https://corsproxy.io/?${encodeURIComponent('https://is.gd/create.php?format=simple&url=' + encodeURIComponent(longUrl))}`
+        if (shortUrlCache.has(longUrl)) {
+            return shortUrlCache.get(longUrl);
+        }
+
+        const raceTask = async (fetchFn) => {
+            const url = await fetchFn();
+            if (url && typeof url === 'string' && /^https?:\/\//i.test(url) && url.length < 75 && !url.includes('Error') && !url.includes('<')) {
+                return url.trim();
+            }
+            throw new Error('Invalid response');
+        };
+
+        const tryDirectOrProxy = async (targetApi) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 4500);
+            try {
+                const res = await fetch(targetApi, { signal: controller.signal });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error('HTTP error');
+                return (await res.text()).trim();
+            } catch (e) {
+                clearTimeout(timer);
+                throw e;
+            }
+        };
+
+        const isGdApi = `https://is.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`;
+        const vGdApi = `https://v.gd/create.php?format=simple&url=${encodeURIComponent(longUrl)}`;
+        const tinyApi = `https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`;
+
+        const providers = [
+            raceTask(() => tryDirectOrProxy(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(isGdApi)}`)),
+            raceTask(() => tryDirectOrProxy(`https://api.allorigins.win/raw?url=${encodeURIComponent(isGdApi)}`)),
+            raceTask(() => tryDirectOrProxy(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(vGdApi)}`)),
+            raceTask(() => tryDirectOrProxy(`https://api.allorigins.win/raw?url=${encodeURIComponent(tinyApi)}`)),
+            raceTask(() => tryDirectOrProxy(`https://corsproxy.io/?${encodeURIComponent(isGdApi)}`))
         ];
 
-        for (const ep of endpoints) {
-            try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 6000);
-                const res = await fetch(ep, { signal: controller.signal });
-                clearTimeout(timer);
-                if (res.ok) {
-                    const out = (await res.text()).trim();
-                    if (out && out.startsWith('http') && out.length < 75 && !out.includes('Error')) {
-                        return out;
-                    }
-                }
-            } catch (e) {}
+        try {
+            const fastestShortUrl = await Promise.any(providers);
+            shortUrlCache.set(longUrl, fastestShortUrl);
+            return fastestShortUrl;
+        } catch (err) {
+            return '';
         }
-        return '';
     }
 
     async function shortenManagerShareLink(isManualRetry = false, providedLongUrl = '') {
@@ -3252,8 +3162,19 @@
             return longUrl;
         }
 
+        if (shortUrlCache.has(longUrl)) {
+            const cached = shortUrlCache.get(longUrl);
+            document.getElementById('generatedManagerLinkBox').textContent = cached;
+            document.getElementById('hiddenShareLinkInput').value = cached;
+            if (statusText) {
+                statusText.innerHTML = '<i class="fa-solid fa-bolt" style="color:#16a34a;"></i> تم تجهيز الرابط القصير المختصر وجاهز للإرسال فوراً';
+            }
+            if (retryBtn) retryBtn.style.display = 'none';
+            return cached;
+        }
+
         if (statusText) {
-            statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري توليد الرابط القصير تلقائياً...';
+            statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري توليد الرابط القصير فائق السرعة...';
         }
         if (retryBtn) retryBtn.style.display = 'none';
 
@@ -3264,7 +3185,7 @@
             document.getElementById('generatedManagerLinkBox').textContent = shortUrl;
             document.getElementById('hiddenShareLinkInput').value = shortUrl;
             if (statusText) {
-                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> تم توليد الرابط القصير بنجاح وجاهز للإرسال';
+                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> تم توليد الرابط القصير بنجاح وجاهز للإرسال فوراً';
             }
             if (isManualRetry) notifyToast('تم تقصير الرابط بنجاح!', 'success');
             return shortUrl;
@@ -3279,7 +3200,10 @@
 
     async function sendManagerLinkViaWhatsApp() {
         let shareUrl = document.getElementById('hiddenShareLinkInput').value || generateManagerShareLink();
-        if (shareUrl.length > 90 && !(window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:'))) {
+        const isLocalPreview = window.location.protocol === 'file:' || window.location.href.startsWith('about:') || window.location.href.startsWith('blob:');
+
+        if (shareUrl.length > 80 && !isLocalPreview) {
+            notifyToast('جاري تجهيز الرابط القصير وفتح واتساب...', 'info');
             shareUrl = await shortenManagerShareLink(false, shareUrl);
         }
 
@@ -3433,18 +3357,7 @@
         if (dirBadge) dirBadge.textContent = directoryPeople.length;
 
         const logoImg = document.getElementById('headerLogoImage');
-        const logoPh = document.getElementById('logoPlaceholder');
-        const btnRemove = document.getElementById('btnRemoveLogo');
-        if (settings.logoDataUrl && logoImg) {
-            logoImg.src = settings.logoDataUrl;
-            logoImg.style.display = 'block';
-            if (logoPh) logoPh.style.display = 'none';
-            if (btnRemove) btnRemove.style.display = 'inline-flex';
-        } else {
-            if (logoImg) logoImg.style.display = 'none';
-            if (logoPh) logoPh.style.display = 'flex';
-            if (btnRemove) btnRemove.style.display = 'none';
-        }
+        if (logoImg) logoImg.src = FIXED_LOGO_URL;
     }
 
     /* =========================================================
@@ -4770,52 +4683,8 @@
     }
 
     /* =========================================================
-       إدارة الشعار والإعدادات والطباعة
+       الإعدادات والطباعة
        ========================================================= */
-    function handleLogoFile(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-                const maxDim = 64;
-                let w = img.width;
-                let h = img.height;
-                if (w > maxDim || h > maxDim) {
-                    if (w > h) {
-                        h = Math.round((h * maxDim) / w);
-                        w = maxDim;
-                    } else {
-                        w = Math.round((w * maxDim) / h);
-                        h = maxDim;
-                    }
-                }
-                const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, w, h);
-                ctx.drawImage(img, 0, 0, w, h);
-                settings.logoDataUrl = canvas.toDataURL('image/jpeg', 0.55);
-                persistSettings();
-                syncSettingsToScreen();
-                notifyToast('تم تحديث الشعار وضغطه بنجاح لينتقل بسرعة داخل الرابط', 'success');
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-        event.target.value = '';
-    }
-
-    function clearSchoolLogo() {
-        settings.logoDataUrl = '';
-        persistSettings();
-        syncSettingsToScreen();
-        notifyToast('تمت إزالة الشعار المخصص', 'success');
-    }
-
     function openSettingsModal() {
         document.getElementById('cfgStart').value = settings.officialStart;
         document.getElementById('cfgEnd').value = settings.officialEnd;
