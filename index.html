@@ -1010,8 +1010,8 @@
            ========================================================= */
         .filter-bar-grid {
             display: grid;
-            grid-template-columns: 2fr 1.2fr 1fr 1fr auto;
-            gap: 0.85rem;
+            grid-template-columns: 1.8fr 1.1fr 1.1fr 1fr 1fr auto;
+            gap: 0.75rem;
             align-items: end;
         }
 
@@ -2294,6 +2294,14 @@
                 <input type="text" id="filterSearch" oninput="renderRecordsTable()" placeholder="اكتب للبحث الفوري...">
             </div>
             <div class="field-box">
+                <label><i class="fa-solid fa-users"></i> الفئة (موظفين / طلاب)</label>
+                <select id="filterCategory" onchange="renderRecordsTable()">
+                    <option value="الكل">الكل (موظفين وطلاب)</option>
+                    <option value="موظف">الموظفون فقط</option>
+                    <option value="طالب">الطلاب فقط</option>
+                </select>
+            </div>
+            <div class="field-box">
                 <label><i class="fa-solid fa-filter"></i> تصفية حسب النوع</label>
                 <select id="filterType" onchange="renderRecordsTable()">
                     <option value="الكل">جميع الحالات</option>
@@ -2641,8 +2649,10 @@
                 <div class="field-box">
                     <label>نطاق البيانات المضمنة في الرابط</label>
                     <select id="shareScopeSelect" onchange="generateManagerShareLink()">
-                        <option value="all">جميع السجلات المسجلة بالكامل</option>
-                        <option value="filtered">السجلات المفلترة المعروضة حالياً في الجدول فقط</option>
+                        <option value="all">جميع السجلات المسجلة (موظفين وطلاب)</option>
+                        <option value="staff">الموظفون فقط</option>
+                        <option value="students">الطلاب فقط</option>
+                        <option value="filtered">السجلات المفلترة المعروضة حالياً في الجدول</option>
                     </select>
                 </div>
                 <div class="field-box">
@@ -2734,6 +2744,8 @@
     let batchQueueItems = [];
     let batchTimerId = null;
     let isManagerReadOnlyMode = false;
+    const shortUrlCache = new Map();
+    let autoShortenSeq = 0;
 
     /* كشف مبكر وفوري للرابط على الجوال قبل اكتمال تحميل الصفحة */
     function hasSharedReportIndicator() {
@@ -2761,16 +2773,14 @@
             return;
         }
 
-        document.documentElement.classList.remove('is-report-mode');
-        initializeFormDefaults();
         syncSettingsToScreen();
+        initializeFormDefaults();
         selectMovementTile('تأخير');
         renderRecordsTable();
         refreshKpis();
-        updateBulkCounterUI();
     }
 
-    let sharedReportMeta = { generatedAt: '' };
+    let sharedReportMeta = { generatedAt: '', scopeLabel: '' };
 
     function normalizeDecodedPayload(parsed) {
         if (!parsed || typeof parsed !== 'object') return null;
@@ -2794,6 +2804,7 @@
             }));
             return {
                 generatedAt: parsed.g || '',
+                scopeLabel: parsed.c || '',
                 settings: {
                     eduDept: sArr[0] || '',
                     schoolName: sArr[1] || '',
@@ -2810,6 +2821,7 @@
         if (Array.isArray(parsed.records)) {
             return {
                 generatedAt: parsed.generatedAt || '',
+                scopeLabel: parsed.scopeLabel || '',
                 settings: parsed.settings || {},
                 records: parsed.records
             };
@@ -2827,6 +2839,13 @@
         document.getElementById('mgrDailyQuota').textContent = `${Number(settings.dailyWorkHours) || 7} ساعات`;
         document.getElementById('mgrRecorderSign').textContent = settings.recorderName || '........................................';
         document.getElementById('mgrPrincipalSign').textContent = settings.principalName || '........................................';
+
+        const subtitleEl = document.getElementById('mgrReportSubtitle');
+        if (subtitleEl) {
+            subtitleEl.textContent = sharedReportMeta.scopeLabel
+                ? `نطاق التقرير: ${sharedReportMeta.scopeLabel} — مُعدّ ومرفوع للاطلاع والاعتماد`
+                : 'مُعدّ ومرفوع للاطلاع والاعتماد';
+        }
 
         const mgrLogoImg = document.getElementById('mgrLogoImage');
         if (mgrLogoImg) mgrLogoImg.src = FIXED_LOGO_URL;
@@ -2972,6 +2991,7 @@
                 if (payload) {
                     isManagerReadOnlyMode = true;
                     sharedReportMeta.generatedAt = payload.generatedAt || '';
+                    sharedReportMeta.scopeLabel = payload.scopeLabel || '';
                     records = payload.records || [];
                     if (payload.settings && typeof payload.settings === 'object') {
                         settings = {
@@ -3013,30 +3033,48 @@
     }
 
     function copyManagerShareLink() {
-        const inputEl = document.getElementById('hiddenShareLinkInput');
-        if (!inputEl.value) generateManagerShareLink();
-        inputEl.select();
-        inputEl.setSelectionRange(0, 99999);
+        const input = document.getElementById('hiddenShareLinkInput');
+        if (!input || !input.value) {
+            generateManagerShareLink();
+        }
+        input.select();
+        input.setSelectionRange(0, 99999);
         try {
             document.execCommand('copy');
-            notifyToast('تم نسخ الرابط بنجاح! يمكنك لصقه وإرساله للمدير', 'success');
-        } catch (err) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(inputEl.value).then(() => {
-                    notifyToast('تم نسخ الرابط بنجاح!', 'success');
-                }).catch(() => {
-                    notifyToast('يرجى تحديد الرابط ونسخه يدوياً', 'error');
-                });
-            }
+            notifyToast('تم نسخ الرابط بنجاح', 'success');
+        } catch (e) {
+            notifyToast('تعذر النسخ التلقائي، يرجى نسخ الرابط يدوياً من الصندوق', 'error');
         }
     }
 
-    let autoShortenSeq = 0;
-    const shortUrlCache = new Map();
+    function getShareTargetRecordsAndLabel() {
+        const scope = document.getElementById('shareScopeSelect').value;
+        if (scope === 'staff') {
+            return {
+                list: records.filter(r => resolveRecordCategory(r) === 'موظف'),
+                label: 'الموظفون فقط'
+            };
+        }
+        if (scope === 'students') {
+            return {
+                list: records.filter(r => resolveRecordCategory(r) === 'طالب'),
+                label: 'الطلاب فقط'
+            };
+        }
+        if (scope === 'filtered') {
+            return {
+                list: getFilteredRecordsSnapshot(),
+                label: 'السجلات المفلترة المحددة'
+            };
+        }
+        return {
+            list: records,
+            label: 'جميع السجلات (الموظفون والطلاب)'
+        };
+    }
 
     function buildPayloadEncodedToken() {
-        const scope = document.getElementById('shareScopeSelect').value;
-        const targetRecords = scope === 'filtered' ? getFilteredRecordsSnapshot() : records;
+        const { list: targetRecords, label: scopeLabel } = getShareTargetRecordsAndLabel();
 
         const compactRecords = targetRecords.map(r => [
             r.name || '',
@@ -3056,6 +3094,7 @@
         const nowStr = new Date().toISOString().slice(0, 10);
         const payload = {
             g: `${toHijriNumeric(nowStr)} (${nowStr})`,
+            c: scopeLabel,
             s: [
                 settings.eduDept || '',
                 settings.schoolName || '',
@@ -3072,12 +3111,14 @@
         if (typeof LZString !== 'undefined') {
             return {
                 token: LZString.compressToEncodedURIComponent(jsonStr),
-                count: targetRecords.length
+                count: targetRecords.length,
+                label: scopeLabel
             };
         }
         return {
             token: encodeUtf8ToUrlSafeBase64(jsonStr),
-            count: targetRecords.length
+            count: targetRecords.length,
+            label: scopeLabel
         };
     }
 
@@ -3086,7 +3127,7 @@
         const encoded = buildPayloadEncodedToken();
         const shareUrl = `${baseUrl}#r=${encoded.token}`;
 
-        document.getElementById('shareRecordsSummaryText').textContent = `${encoded.count} سجل`;
+        document.getElementById('shareRecordsSummaryText').textContent = `${encoded.count} سجل — ${encoded.label}`;
         document.getElementById('generatedManagerLinkBox').textContent = shareUrl;
         document.getElementById('hiddenShareLinkInput').value = shareUrl;
 
@@ -3210,16 +3251,17 @@
         const phoneRaw = document.getElementById('managerWaPhone').value.trim();
         const phone = formatSaudiPhoneForWa(phoneRaw);
 
-        const delays = records.filter(r => r.type === 'تأخير').length;
-        const absences = records.filter(r => r.type === 'غياب').length;
-        const perms = records.filter(r => r.type === 'استئذان').length;
+        const { list: scopedRecords, label: scopeLabel } = getShareTargetRecordsAndLabel();
+        const delays = scopedRecords.filter(r => r.type === 'تأخير').length;
+        const absences = scopedRecords.filter(r => r.type === 'غياب').length;
+        const perms = scopedRecords.filter(r => r.type === 'استئذان').length;
         const schoolLabel = settings.schoolName ? ` (${settings.schoolName})` : '';
 
         const msg =
             `السلام عليكم ورحمة الله وبركاته\n` +
             `سعادة مدير المدرسة الموقر${schoolLabel}\n` +
-            `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي:\n` +
-            `• إجمالي الحالات: ${records.length} (غياب: ${absences} | تأخير: ${delays} | استئذان: ${perms})\n\n` +
+            `مرفق لسعادتكم رابط التقرير الإحصائي والتفصيلي (${scopeLabel}):\n` +
+            `• إجمالي الحالات: ${scopedRecords.length} (غياب: ${absences} | تأخير: ${delays} | استئذان: ${perms})\n\n` +
             `رابط التقرير:\n${shareUrl}`;
 
         const waUrl = phone
@@ -3633,6 +3675,7 @@
        ========================================================= */
     function getFilteredRecordsSnapshot() {
         const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+        const catF = document.getElementById('filterCategory') ? document.getElementById('filterCategory').value : 'الكل';
         const typeF = document.getElementById('filterType').value;
         const fromF = document.getElementById('filterFrom').value;
         const toF = document.getElementById('filterTo').value;
@@ -3642,10 +3685,11 @@
                 r.name.toLowerCase().includes(q) ||
                 (r.role && r.role.toLowerCase().includes(q)) ||
                 (r.notes && r.notes.toLowerCase().includes(q));
+            const matchCat = catF === 'الكل' || resolveRecordCategory(r) === catF;
             const matchT = typeF === 'الكل' || r.type === typeF;
             const matchFrom = !fromF || r.gregDate >= fromF;
             const matchTo = !toF || r.gregDate <= toF;
-            return matchQ && matchT && matchFrom && matchTo;
+            return matchQ && matchCat && matchT && matchFrom && matchTo;
         });
     }
 
@@ -3737,6 +3781,7 @@
 
     function resetFilters() {
         document.getElementById('filterSearch').value = '';
+        if (document.getElementById('filterCategory')) document.getElementById('filterCategory').value = 'الكل';
         document.getElementById('filterType').value = 'الكل';
         document.getElementById('filterFrom').value = '';
         document.getElementById('filterTo').value = '';
